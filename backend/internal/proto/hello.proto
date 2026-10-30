@@ -1,0 +1,9 @@
+syntax = "proto3";
+option go_package = "adventurers-inn.com/m/healthpb";
+
+service CheckHealth {
+    rpc Get(StatusID) returns (Status) {}
+}
+
+message StatusID {int32 id = 1;}
+message Status {string status = 1;}
