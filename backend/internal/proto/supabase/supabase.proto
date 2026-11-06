@@ -1,0 +1,32 @@
+syntax="proto3";
+option go_package = "adventurers-inn.com/m/supabasepb";
+
+service SupabaseService {
+    rpc GetTraveler(TravelerID) returns (Traveler) {}
+    rpc CreateTraveler(Traveler) returns (TravelerID) {}
+    rpc UpdateTraveler(Traveler) returns (TravelerID) {}
+    rpc DeleteTraveler(TravelerID) returns (Traveler) {}
+
+    rpc GetManager(ManagerID) returns (Manager) {}
+    rpc CreateManager(Manager) returns (ManagerID) {}
+    rpc UpdateManager(Manager) returns (ManagerID) {}
+    rpc DeleteManager(ManagerID) returns (Manager) {}
+}
+
+message TravelerID {string val = 1;}
+message Traveler {
+    TravelerID uuid = 1;
+    int32 id = 2;
+    string FirstName = 3;
+    string LastName = 4;
+    string CreatedAt = 5;
+    } 
+
+message ManagerID {string val = 1;}
+message Manager {
+    ManagerID uuid = 1;
+    int32 id = 2;
+    string FirstName = 3;
+    string LastName = 4;
+    string CreatedAt = 5;
+    }
