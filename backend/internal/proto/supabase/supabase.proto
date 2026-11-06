@@ -5,12 +5,12 @@ service SupabaseService {
     rpc GetTraveler(TravelerID) returns (Traveler) {}
     rpc CreateTraveler(Traveler) returns (TravelerID) {}
     rpc UpdateTraveler(Traveler) returns (TravelerID) {}
-    rpc DeleteTraveler(TravelerID) returns (Traveler) {}
+    rpc DeleteTraveler(TravelerID) returns (TravelerID) {}
 
     rpc GetManager(ManagerID) returns (Manager) {}
     rpc CreateManager(Manager) returns (ManagerID) {}
     rpc UpdateManager(Manager) returns (ManagerID) {}
-    rpc DeleteManager(ManagerID) returns (Manager) {}
+    rpc DeleteManager(ManagerID) returns (ManagerID) {}
 }
 
 message TravelerID {string val = 1;}

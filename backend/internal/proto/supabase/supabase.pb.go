@@ -283,21 +283,22 @@ const file_internal_proto_supabase_supabase_proto_rawDesc = "" +
 	"\x02id\x18\x02 \x01(\x05R\x02id\x12\x1c\n" +
 	"\tFirstName\x18\x03 \x01(\tR\tFirstName\x12\x1a\n" +
 	"\bLastName\x18\x04 \x01(\tR\bLastName\x12\x1c\n" +
-	"\tCreatedAt\x18\x05 \x01(\tR\tCreatedAt2\xdf\x02\n" +
+	"\tCreatedAt\x18\x05 \x01(\tR\tCreatedAt2\xe3\x02\n" +
 	"\x0fSupabaseService\x12'\n" +
 	"\vGetTraveler\x12\v.TravelerID\x1a\t.Traveler\"\x00\x12*\n" +
 	"\x0eCreateTraveler\x12\t.Traveler\x1a\v.TravelerID\"\x00\x12*\n" +
-	"\x0eUpdateTraveler\x12\t.Traveler\x1a\v.TravelerID\"\x00\x12*\n" +
-	"\x0eDeleteTraveler\x12\v.TravelerID\x1a\t.Traveler\"\x00\x12$\n" +
+	"\x0eUpdateTraveler\x12\t.Traveler\x1a\v.TravelerID\"\x00\x12,\n" +
+	"\x0eDeleteTraveler\x12\v.TravelerID\x1a\v.TravelerID\"\x00\x12$\n" +
 	"\n" +
 	"GetManager\x12\n" +
 	".ManagerID\x1a\b.Manager\"\x00\x12'\n" +
 	"\rCreateManager\x12\b.Manager\x1a\n" +
 	".ManagerID\"\x00\x12'\n" +
 	"\rUpdateManager\x12\b.Manager\x1a\n" +
-	".ManagerID\"\x00\x12'\n" +
+	".ManagerID\"\x00\x12)\n" +
 	"\rDeleteManager\x12\n" +
-	".ManagerID\x1a\b.Manager\"\x00B\"Z adventurers-inn.com/m/supabasepbb\x06proto3"
+	".ManagerID\x1a\n" +
+	".ManagerID\"\x00B\"Z adventurers-inn.com/m/supabasepbb\x06proto3"
 
 var (
 	file_internal_proto_supabase_supabase_proto_rawDescOnce sync.Once
@@ -332,11 +333,11 @@ var file_internal_proto_supabase_supabase_proto_depIdxs = []int32{
 	1,  // 10: SupabaseService.GetTraveler:output_type -> Traveler
 	0,  // 11: SupabaseService.CreateTraveler:output_type -> TravelerID
 	0,  // 12: SupabaseService.UpdateTraveler:output_type -> TravelerID
-	1,  // 13: SupabaseService.DeleteTraveler:output_type -> Traveler
+	0,  // 13: SupabaseService.DeleteTraveler:output_type -> TravelerID
 	3,  // 14: SupabaseService.GetManager:output_type -> Manager
 	2,  // 15: SupabaseService.CreateManager:output_type -> ManagerID
 	2,  // 16: SupabaseService.UpdateManager:output_type -> ManagerID
-	3,  // 17: SupabaseService.DeleteManager:output_type -> Manager
+	2,  // 17: SupabaseService.DeleteManager:output_type -> ManagerID
 	10, // [10:18] is the sub-list for method output_type
 	2,  // [2:10] is the sub-list for method input_type
 	2,  // [2:2] is the sub-list for extension type_name
