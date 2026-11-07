@@ -66,14 +66,17 @@ func (x *TravelerID) GetVal() string {
 }
 
 type Traveler struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Uuid          *TravelerID            `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
-	Id            int32                  `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
-	FirstName     string                 `protobuf:"bytes,3,opt,name=FirstName,proto3" json:"FirstName,omitempty"`
-	LastName      string                 `protobuf:"bytes,4,opt,name=LastName,proto3" json:"LastName,omitempty"`
-	CreatedAt     string                 `protobuf:"bytes,5,opt,name=CreatedAt,proto3" json:"CreatedAt,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Uuid              *TravelerID            `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	Id                int32                  `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
+	FirstName         string                 `protobuf:"bytes,3,opt,name=FirstName,proto3" json:"FirstName,omitempty"`
+	LastName          string                 `protobuf:"bytes,4,opt,name=LastName,proto3" json:"LastName,omitempty"`
+	PhysicalAddress   string                 `protobuf:"bytes,5,opt,name=PhysicalAddress,proto3" json:"PhysicalAddress,omitempty"`
+	PhoneNumber       string                 `protobuf:"bytes,6,opt,name=PhoneNumber,proto3" json:"PhoneNumber,omitempty"`
+	ProfilePictureURL string                 `protobuf:"bytes,7,opt,name=ProfilePictureURL,proto3" json:"ProfilePictureURL,omitempty"`
+	CreatedAt         string                 `protobuf:"bytes,8,opt,name=CreatedAt,proto3" json:"CreatedAt,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *Traveler) Reset() {
@@ -130,6 +133,27 @@ func (x *Traveler) GetFirstName() string {
 func (x *Traveler) GetLastName() string {
 	if x != nil {
 		return x.LastName
+	}
+	return ""
+}
+
+func (x *Traveler) GetPhysicalAddress() string {
+	if x != nil {
+		return x.PhysicalAddress
+	}
+	return ""
+}
+
+func (x *Traveler) GetPhoneNumber() string {
+	if x != nil {
+		return x.PhoneNumber
+	}
+	return ""
+}
+
+func (x *Traveler) GetProfilePictureURL() string {
+	if x != nil {
+		return x.ProfilePictureURL
 	}
 	return ""
 }
@@ -268,13 +292,16 @@ const file_internal_proto_supabase_supabase_proto_rawDesc = "" +
 	"&internal/proto/supabase/supabase.proto\"\x1e\n" +
 	"\n" +
 	"TravelerID\x12\x10\n" +
-	"\x03val\x18\x01 \x01(\tR\x03val\"\x93\x01\n" +
+	"\x03val\x18\x01 \x01(\tR\x03val\"\x8d\x02\n" +
 	"\bTraveler\x12\x1f\n" +
 	"\x04uuid\x18\x01 \x01(\v2\v.TravelerIDR\x04uuid\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\x05R\x02id\x12\x1c\n" +
 	"\tFirstName\x18\x03 \x01(\tR\tFirstName\x12\x1a\n" +
-	"\bLastName\x18\x04 \x01(\tR\bLastName\x12\x1c\n" +
-	"\tCreatedAt\x18\x05 \x01(\tR\tCreatedAt\"\x1d\n" +
+	"\bLastName\x18\x04 \x01(\tR\bLastName\x12(\n" +
+	"\x0fPhysicalAddress\x18\x05 \x01(\tR\x0fPhysicalAddress\x12 \n" +
+	"\vPhoneNumber\x18\x06 \x01(\tR\vPhoneNumber\x12,\n" +
+	"\x11ProfilePictureURL\x18\a \x01(\tR\x11ProfilePictureURL\x12\x1c\n" +
+	"\tCreatedAt\x18\b \x01(\tR\tCreatedAt\"\x1d\n" +
 	"\tManagerID\x12\x10\n" +
 	"\x03val\x18\x01 \x01(\tR\x03val\"\x91\x01\n" +
 	"\aManager\x12\x1e\n" +

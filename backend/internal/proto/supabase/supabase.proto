@@ -19,7 +19,10 @@ message Traveler {
     int32 id = 2;
     string FirstName = 3;
     string LastName = 4;
-    string CreatedAt = 5;
+    string PhysicalAddress = 5;
+    string PhoneNumber = 6;
+    string ProfilePictureURL = 7;
+    string CreatedAt = 8;
     } 
 
 message ManagerID {string val = 1;}
