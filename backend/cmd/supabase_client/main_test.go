@@ -1,0 +1,197 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	pb "adventurers-inn.com/m/internal/proto/supabase"
+)
+
+type fakeRepository struct {
+	traveler       *TravelerDB
+	manager        *ManagerDB
+	err            error
+	travelerStatus string
+	managerStatus  string
+	gotTraveler    TravelerDB
+	gotManager     ManagerDB
+	gotUUID        string
+}
+
+func (f *fakeRepository) GetTraveler(string) (*TravelerDB, error) {
+	return f.traveler, f.err
+}
+func (f *fakeRepository) CreateTraveler(traveler TravelerDB) (string, error) {
+	f.gotTraveler = traveler
+	return f.travelerStatus, f.err
+}
+func (f *fakeRepository) UpdateTraveler(traveler TravelerDB) (string, error) {
+	f.gotTraveler = traveler
+	return f.travelerStatus, f.err
+}
+func (f *fakeRepository) DeleteTraveler(uuid string) (string, error) {
+	f.gotUUID = uuid
+	return f.travelerStatus, f.err
+}
+func (f *fakeRepository) GetManager(string) (*ManagerDB, error) {
+	return f.manager, f.err
+}
+func (f *fakeRepository) CreateManager(manager ManagerDB) (string, error) {
+	f.gotManager = manager
+	return f.managerStatus, f.err
+}
+func (f *fakeRepository) UpdateManager(manager ManagerDB) (string, error) {
+	f.gotManager = manager
+	return f.managerStatus, f.err
+}
+func (f *fakeRepository) DeleteManager(uuid string) (string, error) {
+	f.gotUUID = uuid
+	return f.managerStatus, f.err
+}
+
+func TestGetTravelerMapsRepositoryResult(t *testing.T) {
+	createdAt := time.Date(2026, time.November, 7, 10, 20, 30, 0, time.UTC)
+	server := NewSupabaseServer(&fakeRepository{traveler: &TravelerDB{
+		uuid:            "traveler-1",
+		firstName:       "Ada",
+		lastName:        "Lovelace",
+		physicalAddress: "1 Analytical Engine Way",
+		phoneNumber:     "555-0100",
+		createdAt:       createdAt,
+	}})
+
+	got, err := server.GetTraveler(context.Background(), &pb.TravelerID{Val: "traveler-1"})
+
+	if err != nil {
+		t.Fatalf("GetTraveler returned error: %v", err)
+	}
+	want := &pb.Traveler{
+		Uuid:            &pb.TravelerID{Val: "traveler-1"},
+		FirstName:       "Ada",
+		LastName:        "Lovelace",
+		PhysicalAddress: "1 Analytical Engine Way",
+		PhoneNumber:     "555-0100",
+		CreatedAt:       createdAt.Format(time.RFC3339),
+	}
+	if got.String() != want.String() {
+		t.Fatalf("GetTraveler = %v, want %v", got, want)
+	}
+}
+
+func TestGetMethodsReturnNilForMissingRecords(t *testing.T) {
+	server := NewSupabaseServer(&fakeRepository{})
+
+	traveler, travelerErr := server.GetTraveler(context.Background(), &pb.TravelerID{Val: "missing"})
+	manager, managerErr := server.GetManager(context.Background(), &pb.ManagerID{Val: "missing"})
+
+	if travelerErr != nil || managerErr != nil {
+		t.Fatalf("missing records returned errors: traveler=%v manager=%v", travelerErr, managerErr)
+	}
+	if traveler != nil || manager != nil {
+		t.Fatalf("missing records = traveler %v, manager %v; want both nil", traveler, manager)
+	}
+}
+
+func TestGetMethodsPropagateRepositoryErrors(t *testing.T) {
+	repositoryError := errors.New("database unavailable")
+	server := NewSupabaseServer(&fakeRepository{err: repositoryError})
+
+	_, travelerErr := server.GetTraveler(context.Background(), &pb.TravelerID{Val: "id"})
+	_, managerErr := server.GetManager(context.Background(), &pb.ManagerID{Val: "id"})
+
+	if !errors.Is(travelerErr, repositoryError) || !errors.Is(managerErr, repositoryError) {
+		t.Fatalf("errors = traveler %v, manager %v; want %v", travelerErr, managerErr, repositoryError)
+	}
+}
+
+func TestCreateTravelerBuildsRecordAndValidatesStatus(t *testing.T) {
+	repository := &fakeRepository{travelerStatus: "201"}
+	server := NewSupabaseServer(repository)
+	request := &pb.Traveler{
+		Uuid:            &pb.TravelerID{Val: "traveler-1"},
+		FirstName:       "Ada",
+		LastName:        "Lovelace",
+		PhysicalAddress: "address",
+		PhoneNumber:     "phone",
+	}
+
+	got, err := server.CreateTraveler(context.Background(), request)
+
+	if err != nil || got.GetVal() != "traveler-1" {
+		t.Fatalf("CreateTraveler = %v, %v; want traveler-1, nil", got, err)
+	}
+	if repository.gotTraveler.uuid != "traveler-1" || repository.gotTraveler.firstName != "Ada" ||
+		repository.gotTraveler.lastName != "Lovelace" || repository.gotTraveler.physicalAddress != "address" ||
+		repository.gotTraveler.phoneNumber != "phone" {
+		t.Fatalf("repository received %+v", repository.gotTraveler)
+	}
+
+	repository.travelerStatus = "409"
+	if _, err := server.CreateTraveler(context.Background(), request); err == nil {
+		t.Fatal("CreateTraveler returned nil error for non-201 status")
+	}
+}
+
+func TestUpdateAndDeleteTravelerValidateStatusAndReturnValues(t *testing.T) {
+	repository := &fakeRepository{travelerStatus: "200"}
+	server := NewSupabaseServer(repository)
+	request := &pb.Traveler{Uuid: &pb.TravelerID{Val: "traveler-1"}, FirstName: "Grace"}
+
+	got, err := server.UpdateTraveler(context.Background(), request)
+	if err != nil || got != nil {
+		t.Fatalf("UpdateTraveler = %v, %v; want nil, nil", got, err)
+	}
+
+	got, err = server.DeleteTraveler(context.Background(), &pb.TravelerID{Val: "traveler-1"})
+	if err != nil || got != nil || repository.gotUUID != "traveler-1" {
+		t.Fatalf("DeleteTraveler = %v, %v; uuid=%q", got, err, repository.gotUUID)
+	}
+
+	repository.travelerStatus = "500"
+	if _, err := server.UpdateTraveler(context.Background(), request); err == nil {
+		t.Fatal("UpdateTraveler returned nil error for non-200 status")
+	}
+	if _, err := server.DeleteTraveler(context.Background(), &pb.TravelerID{Val: "traveler-1"}); err == nil {
+		t.Fatal("DeleteTraveler returned nil error for non-200 status")
+	}
+}
+
+func TestManagerCRUD(t *testing.T) {
+	repository := &fakeRepository{
+		managerStatus: "201",
+		manager:       &ManagerDB{uuid: "manager-1", firstName: "Jo", lastName: "Smith"},
+	}
+	server := NewSupabaseServer(repository)
+	request := &pb.Manager{Uuid: &pb.ManagerID{Val: "manager-1"}, FirstName: "Jo", LastName: "Smith"}
+
+	got, err := server.GetManager(context.Background(), request.GetUuid())
+	if err != nil || got.GetUuid().GetVal() != "manager-1" {
+		t.Fatalf("GetManager = %v, %v", got, err)
+	}
+	id, err := server.CreateManager(context.Background(), request)
+	if err != nil || id.GetVal() != "manager-1" {
+		t.Fatalf("CreateManager = %v, %v", id, err)
+	}
+
+	repository.managerStatus = "200"
+	id, err = server.UpdateManager(context.Background(), request)
+	if err != nil || id.GetVal() != "manager-1" {
+		t.Fatalf("UpdateManager = %v, %v", id, err)
+	}
+	if _, err := server.DeleteManager(context.Background(), request.GetUuid()); err != nil {
+		t.Fatalf("DeleteManager returned error: %v", err)
+	}
+
+	repository.managerStatus = "500"
+	if _, err := server.CreateManager(context.Background(), request); err == nil {
+		t.Fatal("CreateManager returned nil error for non-201 status")
+	}
+	if _, err := server.UpdateManager(context.Background(), request); err == nil {
+		t.Fatal("UpdateManager returned nil error for non-200 status")
+	}
+	if _, err := server.DeleteManager(context.Background(), request.GetUuid()); err == nil {
+		t.Fatal("DeleteManager returned nil error for non-200 status")
+	}
+}
