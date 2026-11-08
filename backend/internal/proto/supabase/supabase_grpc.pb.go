@@ -33,14 +33,14 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type SupabaseServiceClient interface {
-	GetTraveler(ctx context.Context, in *TravelerID, opts ...grpc.CallOption) (*Traveler, error)
-	CreateTraveler(ctx context.Context, in *Traveler, opts ...grpc.CallOption) (*TravelerID, error)
-	UpdateTraveler(ctx context.Context, in *Traveler, opts ...grpc.CallOption) (*TravelerID, error)
-	DeleteTraveler(ctx context.Context, in *TravelerID, opts ...grpc.CallOption) (*TravelerID, error)
-	GetManager(ctx context.Context, in *ManagerID, opts ...grpc.CallOption) (*Manager, error)
-	CreateManager(ctx context.Context, in *Manager, opts ...grpc.CallOption) (*ManagerID, error)
-	UpdateManager(ctx context.Context, in *Manager, opts ...grpc.CallOption) (*ManagerID, error)
-	DeleteManager(ctx context.Context, in *ManagerID, opts ...grpc.CallOption) (*ManagerID, error)
+	GetTraveler(ctx context.Context, in *TravelerID, opts ...grpc.CallOption) (*GetTravelerResponse, error)
+	CreateTraveler(ctx context.Context, in *Traveler, opts ...grpc.CallOption) (*TravelerMutationResponse, error)
+	UpdateTraveler(ctx context.Context, in *Traveler, opts ...grpc.CallOption) (*TravelerMutationResponse, error)
+	DeleteTraveler(ctx context.Context, in *TravelerID, opts ...grpc.CallOption) (*TravelerMutationResponse, error)
+	GetManager(ctx context.Context, in *ManagerID, opts ...grpc.CallOption) (*GetManagerResponse, error)
+	CreateManager(ctx context.Context, in *Manager, opts ...grpc.CallOption) (*ManagerMutationResponse, error)
+	UpdateManager(ctx context.Context, in *Manager, opts ...grpc.CallOption) (*ManagerMutationResponse, error)
+	DeleteManager(ctx context.Context, in *ManagerID, opts ...grpc.CallOption) (*ManagerMutationResponse, error)
 }
 
 type supabaseServiceClient struct {
@@ -51,9 +51,9 @@ func NewSupabaseServiceClient(cc grpc.ClientConnInterface) SupabaseServiceClient
 	return &supabaseServiceClient{cc}
 }
 
-func (c *supabaseServiceClient) GetTraveler(ctx context.Context, in *TravelerID, opts ...grpc.CallOption) (*Traveler, error) {
+func (c *supabaseServiceClient) GetTraveler(ctx context.Context, in *TravelerID, opts ...grpc.CallOption) (*GetTravelerResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Traveler)
+	out := new(GetTravelerResponse)
 	err := c.cc.Invoke(ctx, SupabaseService_GetTraveler_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -61,9 +61,9 @@ func (c *supabaseServiceClient) GetTraveler(ctx context.Context, in *TravelerID,
 	return out, nil
 }
 
-func (c *supabaseServiceClient) CreateTraveler(ctx context.Context, in *Traveler, opts ...grpc.CallOption) (*TravelerID, error) {
+func (c *supabaseServiceClient) CreateTraveler(ctx context.Context, in *Traveler, opts ...grpc.CallOption) (*TravelerMutationResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TravelerID)
+	out := new(TravelerMutationResponse)
 	err := c.cc.Invoke(ctx, SupabaseService_CreateTraveler_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -71,9 +71,9 @@ func (c *supabaseServiceClient) CreateTraveler(ctx context.Context, in *Traveler
 	return out, nil
 }
 
-func (c *supabaseServiceClient) UpdateTraveler(ctx context.Context, in *Traveler, opts ...grpc.CallOption) (*TravelerID, error) {
+func (c *supabaseServiceClient) UpdateTraveler(ctx context.Context, in *Traveler, opts ...grpc.CallOption) (*TravelerMutationResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TravelerID)
+	out := new(TravelerMutationResponse)
 	err := c.cc.Invoke(ctx, SupabaseService_UpdateTraveler_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -81,9 +81,9 @@ func (c *supabaseServiceClient) UpdateTraveler(ctx context.Context, in *Traveler
 	return out, nil
 }
 
-func (c *supabaseServiceClient) DeleteTraveler(ctx context.Context, in *TravelerID, opts ...grpc.CallOption) (*TravelerID, error) {
+func (c *supabaseServiceClient) DeleteTraveler(ctx context.Context, in *TravelerID, opts ...grpc.CallOption) (*TravelerMutationResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TravelerID)
+	out := new(TravelerMutationResponse)
 	err := c.cc.Invoke(ctx, SupabaseService_DeleteTraveler_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -91,9 +91,9 @@ func (c *supabaseServiceClient) DeleteTraveler(ctx context.Context, in *Traveler
 	return out, nil
 }
 
-func (c *supabaseServiceClient) GetManager(ctx context.Context, in *ManagerID, opts ...grpc.CallOption) (*Manager, error) {
+func (c *supabaseServiceClient) GetManager(ctx context.Context, in *ManagerID, opts ...grpc.CallOption) (*GetManagerResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Manager)
+	out := new(GetManagerResponse)
 	err := c.cc.Invoke(ctx, SupabaseService_GetManager_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -101,9 +101,9 @@ func (c *supabaseServiceClient) GetManager(ctx context.Context, in *ManagerID, o
 	return out, nil
 }
 
-func (c *supabaseServiceClient) CreateManager(ctx context.Context, in *Manager, opts ...grpc.CallOption) (*ManagerID, error) {
+func (c *supabaseServiceClient) CreateManager(ctx context.Context, in *Manager, opts ...grpc.CallOption) (*ManagerMutationResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ManagerID)
+	out := new(ManagerMutationResponse)
 	err := c.cc.Invoke(ctx, SupabaseService_CreateManager_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -111,9 +111,9 @@ func (c *supabaseServiceClient) CreateManager(ctx context.Context, in *Manager, 
 	return out, nil
 }
 
-func (c *supabaseServiceClient) UpdateManager(ctx context.Context, in *Manager, opts ...grpc.CallOption) (*ManagerID, error) {
+func (c *supabaseServiceClient) UpdateManager(ctx context.Context, in *Manager, opts ...grpc.CallOption) (*ManagerMutationResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ManagerID)
+	out := new(ManagerMutationResponse)
 	err := c.cc.Invoke(ctx, SupabaseService_UpdateManager_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -121,9 +121,9 @@ func (c *supabaseServiceClient) UpdateManager(ctx context.Context, in *Manager, 
 	return out, nil
 }
 
-func (c *supabaseServiceClient) DeleteManager(ctx context.Context, in *ManagerID, opts ...grpc.CallOption) (*ManagerID, error) {
+func (c *supabaseServiceClient) DeleteManager(ctx context.Context, in *ManagerID, opts ...grpc.CallOption) (*ManagerMutationResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ManagerID)
+	out := new(ManagerMutationResponse)
 	err := c.cc.Invoke(ctx, SupabaseService_DeleteManager_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -135,14 +135,14 @@ func (c *supabaseServiceClient) DeleteManager(ctx context.Context, in *ManagerID
 // All implementations must embed UnimplementedSupabaseServiceServer
 // for forward compatibility.
 type SupabaseServiceServer interface {
-	GetTraveler(context.Context, *TravelerID) (*Traveler, error)
-	CreateTraveler(context.Context, *Traveler) (*TravelerID, error)
-	UpdateTraveler(context.Context, *Traveler) (*TravelerID, error)
-	DeleteTraveler(context.Context, *TravelerID) (*TravelerID, error)
-	GetManager(context.Context, *ManagerID) (*Manager, error)
-	CreateManager(context.Context, *Manager) (*ManagerID, error)
-	UpdateManager(context.Context, *Manager) (*ManagerID, error)
-	DeleteManager(context.Context, *ManagerID) (*ManagerID, error)
+	GetTraveler(context.Context, *TravelerID) (*GetTravelerResponse, error)
+	CreateTraveler(context.Context, *Traveler) (*TravelerMutationResponse, error)
+	UpdateTraveler(context.Context, *Traveler) (*TravelerMutationResponse, error)
+	DeleteTraveler(context.Context, *TravelerID) (*TravelerMutationResponse, error)
+	GetManager(context.Context, *ManagerID) (*GetManagerResponse, error)
+	CreateManager(context.Context, *Manager) (*ManagerMutationResponse, error)
+	UpdateManager(context.Context, *Manager) (*ManagerMutationResponse, error)
+	DeleteManager(context.Context, *ManagerID) (*ManagerMutationResponse, error)
 	mustEmbedUnimplementedSupabaseServiceServer()
 }
 
@@ -153,28 +153,28 @@ type SupabaseServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedSupabaseServiceServer struct{}
 
-func (UnimplementedSupabaseServiceServer) GetTraveler(context.Context, *TravelerID) (*Traveler, error) {
+func (UnimplementedSupabaseServiceServer) GetTraveler(context.Context, *TravelerID) (*GetTravelerResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetTraveler not implemented")
 }
-func (UnimplementedSupabaseServiceServer) CreateTraveler(context.Context, *Traveler) (*TravelerID, error) {
+func (UnimplementedSupabaseServiceServer) CreateTraveler(context.Context, *Traveler) (*TravelerMutationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateTraveler not implemented")
 }
-func (UnimplementedSupabaseServiceServer) UpdateTraveler(context.Context, *Traveler) (*TravelerID, error) {
+func (UnimplementedSupabaseServiceServer) UpdateTraveler(context.Context, *Traveler) (*TravelerMutationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateTraveler not implemented")
 }
-func (UnimplementedSupabaseServiceServer) DeleteTraveler(context.Context, *TravelerID) (*TravelerID, error) {
+func (UnimplementedSupabaseServiceServer) DeleteTraveler(context.Context, *TravelerID) (*TravelerMutationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteTraveler not implemented")
 }
-func (UnimplementedSupabaseServiceServer) GetManager(context.Context, *ManagerID) (*Manager, error) {
+func (UnimplementedSupabaseServiceServer) GetManager(context.Context, *ManagerID) (*GetManagerResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetManager not implemented")
 }
-func (UnimplementedSupabaseServiceServer) CreateManager(context.Context, *Manager) (*ManagerID, error) {
+func (UnimplementedSupabaseServiceServer) CreateManager(context.Context, *Manager) (*ManagerMutationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateManager not implemented")
 }
-func (UnimplementedSupabaseServiceServer) UpdateManager(context.Context, *Manager) (*ManagerID, error) {
+func (UnimplementedSupabaseServiceServer) UpdateManager(context.Context, *Manager) (*ManagerMutationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateManager not implemented")
 }
-func (UnimplementedSupabaseServiceServer) DeleteManager(context.Context, *ManagerID) (*ManagerID, error) {
+func (UnimplementedSupabaseServiceServer) DeleteManager(context.Context, *ManagerID) (*ManagerMutationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteManager not implemented")
 }
 func (UnimplementedSupabaseServiceServer) mustEmbedUnimplementedSupabaseServiceServer() {}

@@ -14,8 +14,8 @@ type fakeRepository struct {
 	traveler       *model.TravelerDB
 	manager        *model.ManagerDB
 	err            error
-	travelerStatus string
-	managerStatus  string
+	travelerStatus int32
+	managerStatus  int32
 	gotTraveler    model.TravelerDB
 	gotManager     model.ManagerDB
 	gotUUID        string
@@ -24,30 +24,30 @@ type fakeRepository struct {
 func (f *fakeRepository) GetTraveler(string) (*model.TravelerDB, error) {
 	return f.traveler, f.err
 }
-func (f *fakeRepository) CreateTraveler(traveler model.TravelerDB) (string, error) {
+func (f *fakeRepository) CreateTraveler(traveler model.TravelerDB) (int32, error) {
 	f.gotTraveler = traveler
 	return f.travelerStatus, f.err
 }
-func (f *fakeRepository) UpdateTraveler(traveler model.TravelerDB) (string, error) {
+func (f *fakeRepository) UpdateTraveler(traveler model.TravelerDB) (int32, error) {
 	f.gotTraveler = traveler
 	return f.travelerStatus, f.err
 }
-func (f *fakeRepository) DeleteTraveler(uuid string) (string, error) {
+func (f *fakeRepository) DeleteTraveler(uuid string) (int32, error) {
 	f.gotUUID = uuid
 	return f.travelerStatus, f.err
 }
 func (f *fakeRepository) GetManager(string) (*model.ManagerDB, error) {
 	return f.manager, f.err
 }
-func (f *fakeRepository) CreateManager(manager model.ManagerDB) (string, error) {
+func (f *fakeRepository) CreateManager(manager model.ManagerDB) (int32, error) {
 	f.gotManager = manager
 	return f.managerStatus, f.err
 }
-func (f *fakeRepository) UpdateManager(manager model.ManagerDB) (string, error) {
+func (f *fakeRepository) UpdateManager(manager model.ManagerDB) (int32, error) {
 	f.gotManager = manager
 	return f.managerStatus, f.err
 }
-func (f *fakeRepository) DeleteManager(uuid string) (string, error) {
+func (f *fakeRepository) DeleteManager(uuid string) (int32, error) {
 	f.gotUUID = uuid
 	return f.managerStatus, f.err
 }
@@ -68,13 +68,16 @@ func TestGetTravelerMapsRepositoryResult(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetTraveler returned error: %v", err)
 	}
-	want := &pb.Traveler{
-		Uuid:            &pb.TravelerID{Val: "traveler-1"},
-		FirstName:       "Ada",
-		LastName:        "Lovelace",
-		PhysicalAddress: "1 Analytical Engine Way",
-		PhoneNumber:     "555-0100",
-		CreatedAt:       createdAt.Format(time.RFC3339),
+	want := &pb.GetTravelerResponse{
+		Status: &pb.Status{HttpStatus: 200, HttpMessage: "Traveler retrieved successfully"},
+		Traveler: &pb.Traveler{
+			Uuid:            &pb.TravelerID{Val: "traveler-1"},
+			FirstName:       "Ada",
+			LastName:        "Lovelace",
+			PhysicalAddress: "1 Analytical Engine Way",
+			PhoneNumber:     "555-0100",
+			CreatedAt:       createdAt.Format(time.RFC3339),
+		},
 	}
 	if got.String() != want.String() {
 		t.Fatalf("GetTraveler = %v, want %v", got, want)
@@ -90,8 +93,11 @@ func TestGetMethodsReturnNilForMissingRecords(t *testing.T) {
 	if travelerErr != nil || managerErr != nil {
 		t.Fatalf("missing records returned errors: traveler=%v manager=%v", travelerErr, managerErr)
 	}
-	if traveler != nil || manager != nil {
-		t.Fatalf("missing records = traveler %v, manager %v; want both nil", traveler, manager)
+	if traveler != nil {
+		t.Fatalf("missing traveler = %v; want nil", traveler)
+	}
+	if manager == nil || manager.GetStatus().GetHttpStatus() != 404 || manager.GetManager() != nil {
+		t.Fatalf("missing manager = %v; want a 404 response without a manager", manager)
 	}
 }
 
@@ -108,7 +114,7 @@ func TestGetMethodsPropagateRepositoryErrors(t *testing.T) {
 }
 
 func TestCreateTravelerBuildsRecordAndValidatesStatus(t *testing.T) {
-	repository := &fakeRepository{travelerStatus: "201"}
+	repository := &fakeRepository{travelerStatus: 201}
 	server := NewSupabaseServer(repository)
 	request := &pb.Traveler{
 		Uuid:            &pb.TravelerID{Val: "traveler-1"},
@@ -120,7 +126,8 @@ func TestCreateTravelerBuildsRecordAndValidatesStatus(t *testing.T) {
 
 	got, err := server.CreateTraveler(context.Background(), request)
 
-	if err != nil || got.GetVal() != "traveler-1" {
+	if err != nil || got.GetUuid().GetVal() != "traveler-1" ||
+		got.GetStatus().GetHttpStatus() != 201 {
 		t.Fatalf("CreateTraveler = %v, %v; want traveler-1, nil", got, err)
 	}
 	if repository.gotTraveler.GetUUID() != "traveler-1" || repository.gotTraveler.GetFirstName() != "Ada" ||
@@ -129,28 +136,29 @@ func TestCreateTravelerBuildsRecordAndValidatesStatus(t *testing.T) {
 		t.Fatalf("repository received %+v", repository.gotTraveler)
 	}
 
-	repository.travelerStatus = "409"
+	repository.travelerStatus = 409
 	if _, err := server.CreateTraveler(context.Background(), request); err == nil {
 		t.Fatal("CreateTraveler returned nil error for non-201 status")
 	}
 }
 
 func TestUpdateAndDeleteTravelerValidateStatusAndReturnValues(t *testing.T) {
-	repository := &fakeRepository{travelerStatus: "200"}
+	repository := &fakeRepository{travelerStatus: 200}
 	server := NewSupabaseServer(repository)
 	request := &pb.Traveler{Uuid: &pb.TravelerID{Val: "traveler-1"}, FirstName: "Grace"}
 
 	got, err := server.UpdateTraveler(context.Background(), request)
-	if err != nil || got != nil {
-		t.Fatalf("UpdateTraveler = %v, %v; want nil, nil", got, err)
+	if err != nil || got.GetUuid().GetVal() != "traveler-1" ||
+		got.GetStatus().GetHttpStatus() != 200 {
+		t.Fatalf("UpdateTraveler = %v, %v; want a successful mutation response", got, err)
 	}
 
 	got, err = server.DeleteTraveler(context.Background(), &pb.TravelerID{Val: "traveler-1"})
-	if err != nil || got != nil || repository.gotUUID != "traveler-1" {
+	if err != nil || got.GetStatus().GetHttpStatus() != 200 || repository.gotUUID != "traveler-1" {
 		t.Fatalf("DeleteTraveler = %v, %v; uuid=%q", got, err, repository.gotUUID)
 	}
 
-	repository.travelerStatus = "500"
+	repository.travelerStatus = 500
 	if _, err := server.UpdateTraveler(context.Background(), request); err == nil {
 		t.Fatal("UpdateTraveler returned nil error for non-200 status")
 	}
@@ -165,31 +173,34 @@ func TestManagerCRUD(t *testing.T) {
 	manager.SetFirstName("Jo")
 	manager.SetLastName("Smith")
 	repository := &fakeRepository{
-		managerStatus: "201",
+		managerStatus: 201,
 		manager:       manager,
 	}
 	server := NewSupabaseServer(repository)
 	request := &pb.Manager{Uuid: &pb.ManagerID{Val: "manager-1"}, FirstName: "Jo", LastName: "Smith"}
 
 	got, err := server.GetManager(context.Background(), request.GetUuid())
-	if err != nil || got.GetUuid().GetVal() != "manager-1" {
+	if err != nil || got.GetManager().GetUuid().GetVal() != "manager-1" ||
+		got.GetStatus().GetHttpStatus() != 200 {
 		t.Fatalf("GetManager = %v, %v", got, err)
 	}
 	id, err := server.CreateManager(context.Background(), request)
-	if err != nil || id.GetVal() != "manager-1" {
+	if err != nil || id.GetUuid().GetVal() != "manager-1" ||
+		id.GetStatus().GetHttpStatus() != 201 {
 		t.Fatalf("CreateManager = %v, %v", id, err)
 	}
 
-	repository.managerStatus = "200"
+	repository.managerStatus = 200
 	id, err = server.UpdateManager(context.Background(), request)
-	if err != nil || id.GetVal() != "manager-1" {
+	if err != nil || id.GetUuid().GetVal() != "manager-1" ||
+		id.GetStatus().GetHttpStatus() != 200 {
 		t.Fatalf("UpdateManager = %v, %v", id, err)
 	}
 	if _, err := server.DeleteManager(context.Background(), request.GetUuid()); err != nil {
 		t.Fatalf("DeleteManager returned error: %v", err)
 	}
 
-	repository.managerStatus = "500"
+	repository.managerStatus = 500
 	if _, err := server.CreateManager(context.Background(), request); err == nil {
 		t.Fatal("CreateManager returned nil error for non-201 status")
 	}

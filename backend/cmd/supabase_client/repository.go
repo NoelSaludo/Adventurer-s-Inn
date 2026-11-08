@@ -32,28 +32,28 @@ func (r *supabaseRepository) GetTraveler(uuid string) (*model.TravelerDB, error)
 	return travelers[0], nil
 }
 
-func (r *supabaseRepository) CreateTraveler(traveler model.TravelerDB) (string, error) {
-	res, _, err := r.client.From("travelers").Insert(traveler, false, "missing", "ignore", "never").Execute()
+func (r *supabaseRepository) CreateTraveler(traveler model.TravelerDB) (int32, error) {
+	_, _, err := r.client.From("travelers").Insert(traveler, false, "missing", "ignore", "never").Execute()
 	if err != nil {
-		return "", err
+		return 0, err
 	}
-	return string(res), nil
+	return 201, nil
 }
 
-func (r *supabaseRepository) UpdateTraveler(traveler model.TravelerDB) (string, error) {
-	res, _, err := r.client.From("travelers").Update(traveler, "", "").Execute()
+func (r *supabaseRepository) UpdateTraveler(traveler model.TravelerDB) (int32, error) {
+	_, _, err := r.client.From("travelers").Update(traveler, "", "").Execute()
 	if err != nil {
-		return "", err
+		return 0, err
 	}
-	return string(res), nil
+	return 200, nil
 }
 
-func (r *supabaseRepository) DeleteTraveler(uuid string) (string, error) {
-	res, _, err := r.client.From("travelers").Delete("", "ignore").Eq("uuid", uuid).Execute()
+func (r *supabaseRepository) DeleteTraveler(uuid string) (int32, error) {
+	_, _, err := r.client.From("travelers").Delete("", "ignore").Eq("uuid", uuid).Execute()
 	if err != nil {
-		return "", err
+		return 0, err
 	}
-	return string(res), nil
+	return 200, nil
 }
 
 func (r *supabaseRepository) GetManager(uuid string) (*model.ManagerDB, error) {
@@ -68,28 +68,28 @@ func (r *supabaseRepository) GetManager(uuid string) (*model.ManagerDB, error) {
 	return managers[0], nil
 }
 
-func (r *supabaseRepository) CreateManager(manager model.ManagerDB) (string, error) {
-	res, _, err := r.client.From("managers").Insert(manager, false, "missing", "ignore", "never").Execute()
+func (r *supabaseRepository) CreateManager(manager model.ManagerDB) (int32, error) {
+	_, _, err := r.client.From("managers").Insert(manager, false, "missing", "ignore", "never").Execute()
 	if err != nil {
-		return "", err
+		return 0, err
 	}
-	return string(res), nil
+	return 201, nil
 }
 
-func (r *supabaseRepository) UpdateManager(manager model.ManagerDB) (string, error) {
-	res, _, err := r.client.From("managers").Update(manager, "", "").Execute()
+func (r *supabaseRepository) UpdateManager(manager model.ManagerDB) (int32, error) {
+	_, _, err := r.client.From("managers").Update(manager, "", "").Execute()
 	if err != nil {
-		return "", err
+		return 0, err
 	}
-	return string(res), nil
+	return 200, nil
 }
 
-func (r *supabaseRepository) DeleteManager(uuid string) (string, error) {
-	res, _, err := r.client.From("managers").Delete("", "ignore").Eq("uuid", uuid).Execute()
+func (r *supabaseRepository) DeleteManager(uuid string) (int32, error) {
+	_, _, err := r.client.From("managers").Delete("", "ignore").Eq("uuid", uuid).Execute()
 	if err != nil {
-		return "", err
+		return 0, err
 	}
-	return string(res), nil
+	return 200, nil
 }
 
 var _ travelerRepository = (*supabaseRepository)(nil)

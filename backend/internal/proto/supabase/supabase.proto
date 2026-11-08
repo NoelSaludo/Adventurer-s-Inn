@@ -2,15 +2,20 @@ syntax="proto3";
 option go_package = "adventurers-inn.com/m/supabasepb";
 
 service SupabaseService {
-    rpc GetTraveler(TravelerID) returns (Traveler) {}
-    rpc CreateTraveler(Traveler) returns (TravelerID) {}
-    rpc UpdateTraveler(Traveler) returns (TravelerID) {}
-    rpc DeleteTraveler(TravelerID) returns (TravelerID) {}
+    rpc GetTraveler(TravelerID) returns (GetTravelerResponse) {}
+    rpc CreateTraveler(Traveler) returns (TravelerMutationResponse) {}
+    rpc UpdateTraveler(Traveler) returns (TravelerMutationResponse) {}
+    rpc DeleteTraveler(TravelerID) returns (TravelerMutationResponse) {}
 
-    rpc GetManager(ManagerID) returns (Manager) {}
-    rpc CreateManager(Manager) returns (ManagerID) {}
-    rpc UpdateManager(Manager) returns (ManagerID) {}
-    rpc DeleteManager(ManagerID) returns (ManagerID) {}
+    rpc GetManager(ManagerID) returns (GetManagerResponse) {}
+    rpc CreateManager(Manager) returns (ManagerMutationResponse) {}
+    rpc UpdateManager(Manager) returns (ManagerMutationResponse) {}
+    rpc DeleteManager(ManagerID) returns (ManagerMutationResponse) {}
+}
+
+message Status {
+    int32 http_status = 1;
+    string http_message = 2;
 }
 
 message TravelerID {string val = 1;}
@@ -33,3 +38,21 @@ message Manager {
     string LastName = 4;
     string CreatedAt = 5;
     }
+
+message GetTravelerResponse {
+    Status status = 1;
+    Traveler traveler = 2;      // unset when status is not 2xx
+}
+message TravelerMutationResponse {
+    Status status = 1;
+    TravelerID uuid = 2;
+}
+
+message GetManagerResponse {
+    Status status = 1;
+    Manager manager = 2;
+}
+message ManagerMutationResponse {
+    Status status = 1;
+    ManagerID uuid = 2;
+}
