@@ -6,7 +6,10 @@
 
 package main
 
-import supabase "github.com/supabase-community/supabase-go"
+import (
+	model "adventurers-inn.com/m/internal/model"
+	supabase "github.com/supabase-community/supabase-go"
+)
 
 type supabaseRepository struct {
 	client *supabase.Client
@@ -17,8 +20,8 @@ func newSupabaseRepository(client *supabase.Client) *supabaseRepository {
 	return &supabaseRepository{client: client}
 }
 
-func (r *supabaseRepository) GetTraveler(uuid string) (*TravelerDB, error) {
-	travelers := []*TravelerDB{}
+func (r *supabaseRepository) GetTraveler(uuid string) (*model.TravelerDB, error) {
+	travelers := []*model.TravelerDB{}
 	_, err := r.client.From("travelers").Select("*", "exact", false).Eq("uuid", uuid).ExecuteTo(&travelers)
 	if err != nil {
 		return nil, err
@@ -29,7 +32,7 @@ func (r *supabaseRepository) GetTraveler(uuid string) (*TravelerDB, error) {
 	return travelers[0], nil
 }
 
-func (r *supabaseRepository) CreateTraveler(traveler TravelerDB) (string, error) {
+func (r *supabaseRepository) CreateTraveler(traveler model.TravelerDB) (string, error) {
 	res, _, err := r.client.From("travelers").Insert(traveler, false, "missing", "ignore", "never").Execute()
 	if err != nil {
 		return "", err
@@ -37,7 +40,7 @@ func (r *supabaseRepository) CreateTraveler(traveler TravelerDB) (string, error)
 	return string(res), nil
 }
 
-func (r *supabaseRepository) UpdateTraveler(traveler TravelerDB) (string, error) {
+func (r *supabaseRepository) UpdateTraveler(traveler model.TravelerDB) (string, error) {
 	res, _, err := r.client.From("travelers").Update(traveler, "", "").Execute()
 	if err != nil {
 		return "", err
@@ -53,8 +56,8 @@ func (r *supabaseRepository) DeleteTraveler(uuid string) (string, error) {
 	return string(res), nil
 }
 
-func (r *supabaseRepository) GetManager(uuid string) (*ManagerDB, error) {
-	managers := []*ManagerDB{}
+func (r *supabaseRepository) GetManager(uuid string) (*model.ManagerDB, error) {
+	managers := []*model.ManagerDB{}
 	_, err := r.client.From("managers").Select("*", "missing", false).Eq("uuid", uuid).ExecuteTo(&managers)
 	if err != nil {
 		return nil, err
@@ -65,7 +68,7 @@ func (r *supabaseRepository) GetManager(uuid string) (*ManagerDB, error) {
 	return managers[0], nil
 }
 
-func (r *supabaseRepository) CreateManager(manager ManagerDB) (string, error) {
+func (r *supabaseRepository) CreateManager(manager model.ManagerDB) (string, error) {
 	res, _, err := r.client.From("managers").Insert(manager, false, "missing", "ignore", "never").Execute()
 	if err != nil {
 		return "", err
@@ -73,7 +76,7 @@ func (r *supabaseRepository) CreateManager(manager ManagerDB) (string, error) {
 	return string(res), nil
 }
 
-func (r *supabaseRepository) UpdateManager(manager ManagerDB) (string, error) {
+func (r *supabaseRepository) UpdateManager(manager model.ManagerDB) (string, error) {
 	res, _, err := r.client.From("managers").Update(manager, "", "").Execute()
 	if err != nil {
 		return "", err
