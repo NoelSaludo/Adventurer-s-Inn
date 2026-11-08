@@ -19,6 +19,7 @@ import (
 	"time"
 
 	db "adventurers-inn.com/m/internal/database"
+	model "adventurers-inn.com/m/internal/model"
 	pb "adventurers-inn.com/m/internal/proto/supabase"
 	"github.com/joho/godotenv"
 	"google.golang.org/grpc"
@@ -26,23 +27,6 @@ import (
 
 // TODO: Allow the gateway to notify about request status from the database,
 // so that the gateway can return appropriate HTTP status codes to the client.
-type TravelerDB struct {
-	id              string
-	uuid            string
-	firstName       string
-	lastName        string
-	physicalAddress string
-	phoneNumber     string
-	createdAt       time.Time
-}
-
-type ManagerDB struct {
-	id        string
-	uuid      string
-	firstName string
-	lastName  string
-	createdAt time.Time
-}
 
 type SupabaseServer struct {
 	pb.UnimplementedSupabaseServiceServer
@@ -51,13 +35,13 @@ type SupabaseServer struct {
 
 // travelerRepository defines the interface for interacting with the Supabase database.
 type travelerRepository interface {
-	GetTraveler(string) (*TravelerDB, error)
-	CreateTraveler(TravelerDB) (string, error)
-	UpdateTraveler(TravelerDB) (string, error)
+	GetTraveler(string) (*model.TravelerDB, error)
+	CreateTraveler(model.TravelerDB) (string, error)
+	UpdateTraveler(model.TravelerDB) (string, error)
 	DeleteTraveler(string) (string, error)
-	GetManager(string) (*ManagerDB, error)
-	CreateManager(ManagerDB) (string, error)
-	UpdateManager(ManagerDB) (string, error)
+	GetManager(string) (*model.ManagerDB, error)
+	CreateManager(model.ManagerDB) (string, error)
+	UpdateManager(model.ManagerDB) (string, error)
 	DeleteManager(string) (string, error)
 }
 
@@ -76,22 +60,21 @@ func (s *SupabaseServer) GetTraveler(ctx context.Context, req *pb.TravelerID) (*
 	}
 	log.Printf("GetTraveler(%s) Called ", req.GetVal())
 	return &pb.Traveler{
-		Uuid:            &pb.TravelerID{Val: traveler.uuid},
-		FirstName:       traveler.firstName,
-		LastName:        traveler.lastName,
-		PhysicalAddress: traveler.physicalAddress,
-		PhoneNumber:     traveler.phoneNumber,
-		CreatedAt:       traveler.createdAt.Format(time.RFC3339),
+		Uuid:            &pb.TravelerID{Val: traveler.GetUUID()},
+		FirstName:       traveler.GetFirstName(),
+		LastName:        traveler.GetLastName(),
+		PhysicalAddress: traveler.GetPhysicalAddress(),
+		PhoneNumber:     traveler.GetPhoneNumber(),
+		CreatedAt:       traveler.GetCreatedAt().Format(time.RFC3339),
 	}, nil
 }
 func (s *SupabaseServer) CreateTraveler(ctx context.Context, req *pb.Traveler) (*pb.TravelerID, error) {
-	temp := TravelerDB{
-		uuid:            req.GetUuid().GetVal(),
-		firstName:       req.GetFirstName(),
-		lastName:        req.GetLastName(),
-		physicalAddress: req.GetPhysicalAddress(),
-		phoneNumber:     req.GetPhoneNumber(),
-	}
+	temp := model.TravelerDB{}
+	temp.SetUUID(req.GetUuid().GetVal())
+	temp.SetFirstName(req.GetFirstName())
+	temp.SetLastName(req.GetLastName())
+	temp.SetPhysicalAddress(req.GetPhysicalAddress())
+	temp.SetPhoneNumber(req.GetPhoneNumber())
 
 	res, err := s.repository.CreateTraveler(temp)
 	if err != nil {
@@ -105,13 +88,12 @@ func (s *SupabaseServer) CreateTraveler(ctx context.Context, req *pb.Traveler) (
 	return &pb.TravelerID{Val: req.GetUuid().Val}, nil
 }
 func (s *SupabaseServer) UpdateTraveler(ctx context.Context, req *pb.Traveler) (*pb.TravelerID, error) {
-	temp := TravelerDB{
-		uuid:            req.GetUuid().GetVal(),
-		firstName:       req.GetFirstName(),
-		lastName:        req.GetLastName(),
-		physicalAddress: req.GetPhysicalAddress(),
-		phoneNumber:     req.GetPhoneNumber(),
-	}
+	temp := model.TravelerDB{}
+	temp.SetUUID(req.GetUuid().GetVal())
+	temp.SetFirstName(req.GetFirstName())
+	temp.SetLastName(req.GetLastName())
+	temp.SetPhysicalAddress(req.GetPhysicalAddress())
+	temp.SetPhoneNumber(req.GetPhoneNumber())
 
 	res, err := s.repository.UpdateTraveler(temp)
 	if err != nil {
@@ -147,18 +129,17 @@ func (s *SupabaseServer) GetManager(ctx context.Context, req *pb.ManagerID) (*pb
 	}
 	log.Printf("GetManager(%s) Called ", req.GetVal())
 	return &pb.Manager{
-		Uuid:      &pb.ManagerID{Val: manager.uuid},
-		FirstName: manager.firstName,
-		LastName:  manager.lastName,
-		CreatedAt: manager.createdAt.Format(time.RFC3339),
+		Uuid:      &pb.ManagerID{Val: manager.GetUUID()},
+		FirstName: manager.GetFirstName(),
+		LastName:  manager.GetLastName(),
+		CreatedAt: manager.GetCreatedAt().Format(time.RFC3339),
 	}, nil
 }
 func (s *SupabaseServer) CreateManager(ctx context.Context, req *pb.Manager) (*pb.ManagerID, error) {
-	temp := ManagerDB{
-		uuid:      req.GetUuid().GetVal(),
-		firstName: req.GetFirstName(),
-		lastName:  req.GetLastName(),
-	}
+	temp := model.ManagerDB{}
+	temp.SetUUID(req.GetUuid().GetVal())
+	temp.SetFirstName(req.GetFirstName())
+	temp.SetLastName(req.GetLastName())
 
 	res, err := s.repository.CreateManager(temp)
 	if err != nil {
@@ -169,14 +150,13 @@ func (s *SupabaseServer) CreateManager(ctx context.Context, req *pb.Manager) (*p
 	}
 
 	log.Printf("CreateManager(%s) Called ", req.GetUuid())
-	return &pb.ManagerID{Val: temp.uuid}, nil
+	return &pb.ManagerID{Val: temp.GetUUID()}, nil
 }
 func (s *SupabaseServer) UpdateManager(ctx context.Context, req *pb.Manager) (*pb.ManagerID, error) {
-	temp := ManagerDB{
-		uuid:      req.GetUuid().GetVal(),
-		firstName: req.GetFirstName(),
-		lastName:  req.GetLastName(),
-	}
+	temp := model.ManagerDB{}
+	temp.SetUUID(req.GetUuid().GetVal())
+	temp.SetFirstName(req.GetFirstName())
+	temp.SetLastName(req.GetLastName())
 
 	res, err := s.repository.UpdateManager(temp)
 	if err != nil {
@@ -187,7 +167,7 @@ func (s *SupabaseServer) UpdateManager(ctx context.Context, req *pb.Manager) (*p
 	}
 
 	log.Printf("UpdateManager(%s) Called ", req.GetUuid())
-	return &pb.ManagerID{Val: temp.uuid}, nil
+	return &pb.ManagerID{Val: temp.GetUUID()}, nil
 }
 func (s *SupabaseServer) DeleteManager(ctx context.Context, req *pb.ManagerID) (*pb.ManagerID, error) {
 	res, err := s.repository.DeleteManager(req.GetVal())

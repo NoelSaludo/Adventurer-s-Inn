@@ -6,28 +6,29 @@ import (
 	"testing"
 	"time"
 
+	model "adventurers-inn.com/m/internal/model"
 	pb "adventurers-inn.com/m/internal/proto/supabase"
 )
 
 type fakeRepository struct {
-	traveler       *TravelerDB
-	manager        *ManagerDB
+	traveler       *model.TravelerDB
+	manager        *model.ManagerDB
 	err            error
 	travelerStatus string
 	managerStatus  string
-	gotTraveler    TravelerDB
-	gotManager     ManagerDB
+	gotTraveler    model.TravelerDB
+	gotManager     model.ManagerDB
 	gotUUID        string
 }
 
-func (f *fakeRepository) GetTraveler(string) (*TravelerDB, error) {
+func (f *fakeRepository) GetTraveler(string) (*model.TravelerDB, error) {
 	return f.traveler, f.err
 }
-func (f *fakeRepository) CreateTraveler(traveler TravelerDB) (string, error) {
+func (f *fakeRepository) CreateTraveler(traveler model.TravelerDB) (string, error) {
 	f.gotTraveler = traveler
 	return f.travelerStatus, f.err
 }
-func (f *fakeRepository) UpdateTraveler(traveler TravelerDB) (string, error) {
+func (f *fakeRepository) UpdateTraveler(traveler model.TravelerDB) (string, error) {
 	f.gotTraveler = traveler
 	return f.travelerStatus, f.err
 }
@@ -35,14 +36,14 @@ func (f *fakeRepository) DeleteTraveler(uuid string) (string, error) {
 	f.gotUUID = uuid
 	return f.travelerStatus, f.err
 }
-func (f *fakeRepository) GetManager(string) (*ManagerDB, error) {
+func (f *fakeRepository) GetManager(string) (*model.ManagerDB, error) {
 	return f.manager, f.err
 }
-func (f *fakeRepository) CreateManager(manager ManagerDB) (string, error) {
+func (f *fakeRepository) CreateManager(manager model.ManagerDB) (string, error) {
 	f.gotManager = manager
 	return f.managerStatus, f.err
 }
-func (f *fakeRepository) UpdateManager(manager ManagerDB) (string, error) {
+func (f *fakeRepository) UpdateManager(manager model.ManagerDB) (string, error) {
 	f.gotManager = manager
 	return f.managerStatus, f.err
 }
@@ -53,14 +54,14 @@ func (f *fakeRepository) DeleteManager(uuid string) (string, error) {
 
 func TestGetTravelerMapsRepositoryResult(t *testing.T) {
 	createdAt := time.Date(2026, time.November, 7, 10, 20, 30, 0, time.UTC)
-	server := NewSupabaseServer(&fakeRepository{traveler: &TravelerDB{
-		uuid:            "traveler-1",
-		firstName:       "Ada",
-		lastName:        "Lovelace",
-		physicalAddress: "1 Analytical Engine Way",
-		phoneNumber:     "555-0100",
-		createdAt:       createdAt,
-	}})
+	traveler := &model.TravelerDB{}
+	traveler.SetUUID("traveler-1")
+	traveler.SetFirstName("Ada")
+	traveler.SetLastName("Lovelace")
+	traveler.SetPhysicalAddress("1 Analytical Engine Way")
+	traveler.SetPhoneNumber("555-0100")
+	traveler.SetCreatedAt(createdAt)
+	server := NewSupabaseServer(&fakeRepository{traveler: traveler})
 
 	got, err := server.GetTraveler(context.Background(), &pb.TravelerID{Val: "traveler-1"})
 
@@ -122,9 +123,9 @@ func TestCreateTravelerBuildsRecordAndValidatesStatus(t *testing.T) {
 	if err != nil || got.GetVal() != "traveler-1" {
 		t.Fatalf("CreateTraveler = %v, %v; want traveler-1, nil", got, err)
 	}
-	if repository.gotTraveler.uuid != "traveler-1" || repository.gotTraveler.firstName != "Ada" ||
-		repository.gotTraveler.lastName != "Lovelace" || repository.gotTraveler.physicalAddress != "address" ||
-		repository.gotTraveler.phoneNumber != "phone" {
+	if repository.gotTraveler.GetUUID() != "traveler-1" || repository.gotTraveler.GetFirstName() != "Ada" ||
+		repository.gotTraveler.GetLastName() != "Lovelace" || repository.gotTraveler.GetPhysicalAddress() != "address" ||
+		repository.gotTraveler.GetPhoneNumber() != "phone" {
 		t.Fatalf("repository received %+v", repository.gotTraveler)
 	}
 
@@ -159,9 +160,13 @@ func TestUpdateAndDeleteTravelerValidateStatusAndReturnValues(t *testing.T) {
 }
 
 func TestManagerCRUD(t *testing.T) {
+	manager := &model.ManagerDB{}
+	manager.SetUUID("manager-1")
+	manager.SetFirstName("Jo")
+	manager.SetLastName("Smith")
 	repository := &fakeRepository{
 		managerStatus: "201",
-		manager:       &ManagerDB{uuid: "manager-1", firstName: "Jo", lastName: "Smith"},
+		manager:       manager,
 	}
 	server := NewSupabaseServer(repository)
 	request := &pb.Manager{Uuid: &pb.ManagerID{Val: "manager-1"}, FirstName: "Jo", LastName: "Smith"}
