@@ -12,17 +12,20 @@ import (
 )
 
 type fakeRepository struct {
-	traveler       *model.TravelerDB
-	manager        *model.ManagerDB
-	err            error
-	travelerStatus int32
-	managerStatus  int32
-	property       *model.Property
-	propertyStatus int32
-	gotTraveler    model.TravelerDB
-	gotManager     model.ManagerDB
-	gotProperty    model.Property
-	gotUUID        string
+	traveler             *model.TravelerDB
+	manager              *model.ManagerDB
+	err                  error
+	travelerStatus       int32
+	managerStatus        int32
+	property             *model.Property
+	propertyStatus       int32
+	rentedProperty       *model.RentedPropertyDB
+	rentedPropertyStatus int32
+	gotTraveler          model.TravelerDB
+	gotManager           model.ManagerDB
+	gotProperty          model.Property
+	gotRentedProperty    model.RentedPropertyDB
+	gotUUID              string
 }
 
 func (f *fakeRepository) GetTraveler(string) (*model.TravelerDB, error) {
@@ -69,6 +72,21 @@ func (f *fakeRepository) UpdateProperty(property model.Property) (int32, error) 
 func (f *fakeRepository) DeleteProperty(uuid string) (int32, error) {
 	f.gotUUID = uuid
 	return f.propertyStatus, f.err
+}
+func (f *fakeRepository) GetRentedProperty(string) (*model.RentedPropertyDB, error) {
+	return f.rentedProperty, f.err
+}
+func (f *fakeRepository) CreateRentedProperty(property model.RentedPropertyDB) (int32, error) {
+	f.gotRentedProperty = property
+	return f.rentedPropertyStatus, f.err
+}
+func (f *fakeRepository) UpdateRentedProperty(property model.RentedPropertyDB) (int32, error) {
+	f.gotRentedProperty = property
+	return f.rentedPropertyStatus, f.err
+}
+func (f *fakeRepository) DeleteRentedProperty(uuid string) (int32, error) {
+	f.gotUUID = uuid
+	return f.rentedPropertyStatus, f.err
 }
 
 func TestGetTravelerMapsRepositoryResult(t *testing.T) {
@@ -351,5 +369,106 @@ func TestGetPropertyReturnsNotFoundAndPropagatesErrors(t *testing.T) {
 	server = NewSupabaseServer(&fakeRepository{err: repositoryError})
 	if _, err := server.GetProperty(context.Background(), &pb.PropertyID{Val: uuid.New().String()}); !errors.Is(err, repositoryError) {
 		t.Fatalf("GetProperty error = %v; want %v", err, repositoryError)
+	}
+}
+
+func TestGetRentedPropertyMapsRepositoryResult(t *testing.T) {
+	rentID := uuid.New()
+	rentedAt := time.Date(2026, time.November, 7, 10, 20, 30, 0, time.UTC)
+	checkinAt := rentedAt.Add(24 * time.Hour)
+	checkoutAt := checkinAt.Add(48 * time.Hour)
+	createdAt := rentedAt.Add(-24 * time.Hour)
+	rentedProperty := &model.RentedPropertyDB{
+		Id:         1,
+		RentId:     rentID,
+		PropertyId: 2,
+		TravelerId: 3,
+		RentedAt:   rentedAt,
+		CheckinAt:  checkinAt,
+		CheckoutAt: checkoutAt,
+		CreatedAt:  createdAt,
+	}
+	server := NewSupabaseServer(&fakeRepository{rentedProperty: rentedProperty})
+
+	got, err := server.GetRentedProperty(context.Background(), &pb.RentedPropID{Val: rentID.String()})
+
+	if err != nil {
+		t.Fatalf("GetRentedProperty returned error: %v", err)
+	}
+	if got.GetStatus().GetHttpStatus() != 200 || len(got.GetRentedProps()) != 1 {
+		t.Fatalf("GetRentedProperty response = %v; want one successful rented property", got)
+	}
+	gotProperty := got.GetRentedProps()[0]
+	if gotProperty.GetUuid().GetVal() != rentID.String() ||
+		gotProperty.GetPropertyID() != int32(rentedProperty.PropertyId) ||
+		gotProperty.GetTravelerID() != int32(rentedProperty.TravelerId) ||
+		gotProperty.GetRentedAt() != rentedAt.Format(time.RFC3339) ||
+		gotProperty.GetCheckInAt() != checkinAt.Format(time.RFC3339) ||
+		gotProperty.GetCheckOutAt() != checkoutAt.Format(time.RFC3339) ||
+		gotProperty.GetCreatedAt() != createdAt.Format(time.RFC3339) {
+		t.Fatalf("GetRentedProperty mapped property = %v", gotProperty)
+	}
+}
+
+func TestRentedPropertyMutationsBuildRecordAndValidateStatus(t *testing.T) {
+	rentID := uuid.New()
+	repository := &fakeRepository{rentedPropertyStatus: 201}
+	server := NewSupabaseServer(repository)
+	request := &pb.RentedProp{
+		Uuid:       &pb.RentedPropID{Val: rentID.String()},
+		PropertyID: 2,
+		TravelerID: 3,
+	}
+
+	got, err := server.CreateRentedProperty(context.Background(), request)
+	if err != nil || got.GetRentedPropID().GetVal() != rentID.String() ||
+		got.GetStatus().GetHttpStatus() != 201 {
+		t.Fatalf("CreateRentedProperty = %v, %v", got, err)
+	}
+	if repository.gotRentedProperty.RentId != rentID ||
+		repository.gotRentedProperty.PropertyId != int(request.GetPropertyID()) ||
+		repository.gotRentedProperty.TravelerId != int(request.GetTravelerID()) ||
+		repository.gotRentedProperty.RentedAt.IsZero() ||
+		repository.gotRentedProperty.CheckinAt.IsZero() ||
+		repository.gotRentedProperty.CheckoutAt.IsZero() ||
+		repository.gotRentedProperty.CreatedAt.IsZero() {
+		t.Fatalf("repository received %+v", repository.gotRentedProperty)
+	}
+
+	repository.rentedPropertyStatus = 409
+	if _, err := server.CreateRentedProperty(context.Background(), request); err == nil {
+		t.Fatal("CreateRentedProperty returned nil error for non-201 status")
+	}
+
+	repository.rentedPropertyStatus = 200
+	got, err = server.UpdateRentedProperty(context.Background(), request)
+	if err != nil || got.GetRentedPropID().GetVal() != rentID.String() ||
+		got.GetStatus().GetHttpStatus() != 200 {
+		t.Fatalf("UpdateRentedProperty = %v, %v", got, err)
+	}
+	got, err = server.DeleteRentedProperty(context.Background(), &pb.RentedPropID{Val: rentID.String()})
+	if err != nil || got.GetStatus().GetHttpStatus() != 200 || repository.gotUUID != rentID.String() {
+		t.Fatalf("DeleteRentedProperty = %v, %v; uuid=%q", got, err, repository.gotUUID)
+	}
+
+	repository.rentedPropertyStatus = 500
+	if _, err := server.UpdateRentedProperty(context.Background(), request); err == nil {
+		t.Fatal("UpdateRentedProperty returned nil error for non-200 status")
+	}
+	if _, err := server.DeleteRentedProperty(context.Background(), &pb.RentedPropID{Val: rentID.String()}); err == nil {
+		t.Fatal("DeleteRentedProperty returned nil error for non-200 status")
+	}
+}
+
+func TestGetRentedPropertyNotFoundAndPropagatesErrors(t *testing.T) {
+	server := NewSupabaseServer(&fakeRepository{})
+	if _, err := server.GetRentedProperty(context.Background(), &pb.RentedPropID{Val: uuid.New().String()}); err == nil {
+		t.Fatal("GetRentedProperty returned nil error for a missing rented property")
+	}
+
+	repositoryError := errors.New("database unavailable")
+	server = NewSupabaseServer(&fakeRepository{err: repositoryError})
+	if _, err := server.GetRentedProperty(context.Background(), &pb.RentedPropID{Val: uuid.New().String()}); !errors.Is(err, repositoryError) {
+		t.Fatalf("GetRentedProperty error = %v; want %v", err, repositoryError)
 	}
 }

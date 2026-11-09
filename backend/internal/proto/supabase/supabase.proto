@@ -16,11 +16,28 @@ service SupabaseService {
     rpc CreateProperty(Property) returns (PropertyMutationResponse) {}
     rpc UpdateProperty(Property) returns (PropertyMutationResponse) {}
     rpc DeleteProperty(PropertyID) returns (PropertyMutationResponse) {}
+
+    rpc GetRentedProp(RentedPropID) returns (GetRentedPropResponse) {}
+    rpc CreateRentedProp(RentedProp) returns (RentedPropMutationResponse) {}
+    rpc UpdateRentedProp(RentedProp) returns (RentedPropMutationResponse) {}
+    rpc DeleteRentedProp(RentedPropID) returns (RentedPropMutationResponse) {}
 }
 
 message Status {
     int32 http_status = 1;
     string http_message = 2;
+}
+
+message RentedPropID {string val = 1;}
+message RentedProp {
+    int32 Id = 1;
+    RentedPropID Uuid = 2;
+    int32 PropertyID = 3;
+    int32 TravelerID = 4;
+    string RentedAt = 5;
+    string CheckInAt = 6;
+    string CheckOutAt = 7;
+    string CreatedAt = 8;
 }
 
 message PropertyID {string val = 1;}
@@ -86,4 +103,13 @@ message GetPropertyResponse {
 message PropertyMutationResponse {
     Status status = 1;
     PropertyID property_id = 2;
+}
+
+message GetRentedPropResponse {
+    Status status = 1;
+    repeated RentedProp RentedProps = 2;
+}
+message RentedPropMutationResponse {
+    Status status = 1;
+    RentedPropID rentedPropID = 2;
 }
