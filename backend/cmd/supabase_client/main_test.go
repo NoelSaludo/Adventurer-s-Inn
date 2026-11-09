@@ -21,10 +21,13 @@ type fakeRepository struct {
 	propertyStatus       int32
 	rentedProperty       *model.RentedPropertyDB
 	rentedPropertyStatus int32
+	payment              *model.Payment
+	paymentStatus        int32
 	gotTraveler          model.TravelerDB
 	gotManager           model.ManagerDB
 	gotProperty          model.Property
 	gotRentedProperty    model.RentedPropertyDB
+	gotPayment           model.Payment
 	gotUUID              string
 }
 
@@ -87,6 +90,21 @@ func (f *fakeRepository) UpdateRentedProperty(property model.RentedPropertyDB) (
 func (f *fakeRepository) DeleteRentedProperty(uuid string) (int32, error) {
 	f.gotUUID = uuid
 	return f.rentedPropertyStatus, f.err
+}
+func (f *fakeRepository) GetPayment(string) (*model.Payment, error) {
+	return f.payment, f.err
+}
+func (f *fakeRepository) CreatePayment(payment model.Payment) (int32, error) {
+	f.gotPayment = payment
+	return f.paymentStatus, f.err
+}
+func (f *fakeRepository) UpdatePayment(payment model.Payment) (int32, error) {
+	f.gotPayment = payment
+	return f.paymentStatus, f.err
+}
+func (f *fakeRepository) DeletePayment(uuid string) (int32, error) {
+	f.gotUUID = uuid
+	return f.paymentStatus, f.err
 }
 
 func TestGetTravelerMapsRepositoryResult(t *testing.T) {
@@ -470,5 +488,114 @@ func TestGetRentedPropertyNotFoundAndPropagatesErrors(t *testing.T) {
 	server = NewSupabaseServer(&fakeRepository{err: repositoryError})
 	if _, err := server.GetRentedProperty(context.Background(), &pb.RentedPropID{Val: uuid.New().String()}); !errors.Is(err, repositoryError) {
 		t.Fatalf("GetRentedProperty error = %v; want %v", err, repositoryError)
+	}
+}
+
+func TestGetPaymentMapsRepositoryResult(t *testing.T) {
+	paymentID := uuid.New()
+	updatedAt := time.Date(2026, time.November, 8, 10, 20, 30, 0, time.UTC)
+	createdAt := updatedAt.Add(-24 * time.Hour)
+	payment := &model.Payment{
+		Id:              1,
+		Uuid:            paymentID,
+		RentedID:        2,
+		PaymentProvider: "Stripe",
+		PaymentMethod:   "Card",
+		Amount:          125.50,
+		Discount:        10.25,
+		Status:          "paid",
+		UpdatedAt:       updatedAt,
+		CreatedAt:       createdAt,
+	}
+	server := NewSupabaseServer(&fakeRepository{payment: payment})
+
+	got, err := server.GetPayment(context.Background(), &pb.PaymentID{Val: paymentID.String()})
+
+	if err != nil {
+		t.Fatalf("GetPayment returned error: %v", err)
+	}
+	if got.GetStatus().GetHttpStatus() != 200 || got.GetPayment() == nil {
+		t.Fatalf("GetPayment response = %v; want a successful payment", got)
+	}
+	gotPayment := got.GetPayment()
+	if gotPayment.GetUuid() != paymentID.String() ||
+		gotPayment.GetRentedID() != int32(payment.RentedID) ||
+		gotPayment.GetPaymentProvider() != payment.PaymentProvider ||
+		gotPayment.GetPaymentMethod() != payment.PaymentMethod ||
+		gotPayment.GetAmount() != float32(payment.Amount) ||
+		gotPayment.GetDiscount() != float32(payment.Discount) ||
+		gotPayment.GetStatus() != payment.Status ||
+		gotPayment.GetUpdatedAt() != updatedAt.Format(time.RFC3339) ||
+		gotPayment.GetCreatedAt() != createdAt.Format(time.RFC3339) {
+		t.Fatalf("GetPayment mapped payment = %v", gotPayment)
+	}
+}
+
+func TestPaymentMutationsBuildRecordAndValidateStatus(t *testing.T) {
+	paymentID := uuid.New()
+	repository := &fakeRepository{paymentStatus: 201}
+	server := NewSupabaseServer(repository)
+	request := &pb.Payment{
+		Uuid:            paymentID.String(),
+		RentedID:        2,
+		PaymentProvider: "Stripe",
+		PaymentMethod:   "Card",
+		Amount:          125.5,
+		Discount:        10.25,
+		Status:          "paid",
+	}
+
+	got, err := server.CreatePayment(context.Background(), request)
+	if err != nil || got.GetPaymentID().GetVal() != paymentID.String() ||
+		got.GetStatus().GetHttpStatus() != 201 {
+		t.Fatalf("CreatePayment = %v, %v", got, err)
+	}
+	if repository.gotPayment.Uuid != paymentID ||
+		repository.gotPayment.RentedID != int(request.GetRentedID()) ||
+		repository.gotPayment.PaymentProvider != request.GetPaymentProvider() ||
+		repository.gotPayment.PaymentMethod != request.GetPaymentMethod() ||
+		repository.gotPayment.Amount != float64(request.GetAmount()) ||
+		repository.gotPayment.Discount != float64(request.GetDiscount()) ||
+		repository.gotPayment.Status != request.GetStatus() ||
+		repository.gotPayment.UpdatedAt.IsZero() ||
+		repository.gotPayment.CreatedAt.IsZero() {
+		t.Fatalf("repository received %+v", repository.gotPayment)
+	}
+
+	repository.paymentStatus = 409
+	if _, err := server.CreatePayment(context.Background(), request); err == nil {
+		t.Fatal("CreatePayment returned nil error for non-201 status")
+	}
+
+	repository.paymentStatus = 200
+	got, err = server.UpdatePayment(context.Background(), request)
+	if err != nil || got.GetPaymentID().GetVal() != paymentID.String() ||
+		got.GetStatus().GetHttpStatus() != 200 {
+		t.Fatalf("UpdatePayment = %v, %v", got, err)
+	}
+	got, err = server.DeletePayment(context.Background(), &pb.PaymentID{Val: paymentID.String()})
+	if err != nil || got.GetStatus().GetHttpStatus() != 200 || repository.gotUUID != paymentID.String() {
+		t.Fatalf("DeletePayment = %v, %v; uuid=%q", got, err, repository.gotUUID)
+	}
+
+	repository.paymentStatus = 500
+	if _, err := server.UpdatePayment(context.Background(), request); err == nil {
+		t.Fatal("UpdatePayment returned nil error for non-200 status")
+	}
+	if _, err := server.DeletePayment(context.Background(), &pb.PaymentID{Val: paymentID.String()}); err == nil {
+		t.Fatal("DeletePayment returned nil error for non-200 status")
+	}
+}
+
+func TestGetPaymentNotFoundAndPropagatesErrors(t *testing.T) {
+	server := NewSupabaseServer(&fakeRepository{})
+	if _, err := server.GetPayment(context.Background(), &pb.PaymentID{Val: uuid.New().String()}); err == nil {
+		t.Fatal("GetPayment returned nil error for a missing payment")
+	}
+
+	repositoryError := errors.New("database unavailable")
+	server = NewSupabaseServer(&fakeRepository{err: repositoryError})
+	if _, err := server.GetPayment(context.Background(), &pb.PaymentID{Val: uuid.New().String()}); !errors.Is(err, repositoryError) {
+		t.Fatalf("GetPayment error = %v; want %v", err, repositoryError)
 	}
 }
