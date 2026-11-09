@@ -127,7 +127,7 @@ func TestGetTravelerMapsRepositoryResult(t *testing.T) {
 	want := &pb.GetTravelerResponse{
 		Status: &pb.Status{HttpStatus: 200, HttpMessage: "Traveler retrieved successfully"},
 		Traveler: &pb.Traveler{
-			Uuid:            &pb.TravelerID{Val: travelerID.String()},
+			Uuid:            travelerID.String(),
 			FirstName:       "Ada",
 			LastName:        "Lovelace",
 			PhysicalAddress: "1 Analytical Engine Way",
@@ -174,7 +174,7 @@ func TestCreateTravelerBuildsRecordAndValidatesStatus(t *testing.T) {
 	repository := &fakeRepository{travelerStatus: 201}
 	server := NewSupabaseServer(repository)
 	request := &pb.Traveler{
-		Uuid:            &pb.TravelerID{Val: travelerID.String()},
+		Uuid:            travelerID.String(),
 		FirstName:       "Ada",
 		LastName:        "Lovelace",
 		PhysicalAddress: "address",
@@ -203,7 +203,7 @@ func TestUpdateAndDeleteTravelerValidateStatusAndReturnValues(t *testing.T) {
 	travelerID := uuid.New()
 	repository := &fakeRepository{travelerStatus: 200}
 	server := NewSupabaseServer(repository)
-	request := &pb.Traveler{Uuid: &pb.TravelerID{Val: travelerID.String()}, FirstName: "Grace"}
+	request := &pb.Traveler{Uuid: travelerID.String(), FirstName: "Grace"}
 
 	got, err := server.UpdateTraveler(context.Background(), request)
 	if err != nil || got.GetUuid().GetVal() != travelerID.String() ||
@@ -236,10 +236,10 @@ func TestManagerCRUD(t *testing.T) {
 		manager:       manager,
 	}
 	server := NewSupabaseServer(repository)
-	request := &pb.Manager{Uuid: &pb.ManagerID{Val: managerID.String()}, FirstName: "Jo", LastName: "Smith"}
+	request := &pb.Manager{Uuid: managerID.String(), FirstName: "Jo", LastName: "Smith"}
 
-	got, err := server.GetManager(context.Background(), request.GetUuid())
-	if err != nil || got.GetManager().GetUuid().GetVal() != managerID.String() ||
+	got, err := server.GetManager(context.Background(), &pb.ManagerID{Val: request.GetUuid()})
+	if err != nil || got.GetManager().GetUuid() != managerID.String() ||
 		got.GetStatus().GetHttpStatus() != 200 {
 		t.Fatalf("GetManager = %v, %v", got, err)
 	}
@@ -255,7 +255,7 @@ func TestManagerCRUD(t *testing.T) {
 		id.GetStatus().GetHttpStatus() != 200 {
 		t.Fatalf("UpdateManager = %v, %v", id, err)
 	}
-	if _, err := server.DeleteManager(context.Background(), request.GetUuid()); err != nil {
+	if _, err := server.DeleteManager(context.Background(), &pb.ManagerID{Val: request.GetUuid()}); err != nil {
 		t.Fatalf("DeleteManager returned error: %v", err)
 	}
 
@@ -266,7 +266,7 @@ func TestManagerCRUD(t *testing.T) {
 	if _, err := server.UpdateManager(context.Background(), request); err == nil {
 		t.Fatal("UpdateManager returned nil error for non-200 status")
 	}
-	if _, err := server.DeleteManager(context.Background(), request.GetUuid()); err == nil {
+	if _, err := server.DeleteManager(context.Background(), &pb.ManagerID{Val: request.GetUuid()}); err == nil {
 		t.Fatal("DeleteManager returned nil error for non-200 status")
 	}
 }
@@ -301,7 +301,7 @@ func TestGetPropertyMapsRepositoryResult(t *testing.T) {
 		t.Fatalf("GetProperty response = %v; want one successful property", got)
 	}
 	gotProperty := got.GetProperties()[0]
-	if gotProperty.GetUuid().GetVal() != collectionID.String() ||
+	if gotProperty.GetUuid() != collectionID.String() ||
 		gotProperty.GetManagerId() != int32(managerID) ||
 		gotProperty.GetTitle() != property.Title ||
 		gotProperty.GetDescription() != property.Description ||
@@ -325,7 +325,7 @@ func TestPropertyMutationsBuildRecordAndValidateStatus(t *testing.T) {
 	repository := &fakeRepository{propertyStatus: 201}
 	server := NewSupabaseServer(repository)
 	request := &pb.Property{
-		Uuid:         &pb.PropertyID{Val: collectionID.String()},
+		Uuid:         collectionID.String(),
 		ManagerId:    int32(managerID),
 		Title:        "The Prancing Pony",
 		Description:  "A comfortable room",
@@ -417,7 +417,7 @@ func TestGetRentedPropertyMapsRepositoryResult(t *testing.T) {
 		t.Fatalf("GetRentedProperty response = %v; want one successful rented property", got)
 	}
 	gotProperty := got.GetRentedProps()[0]
-	if gotProperty.GetUuid().GetVal() != rentID.String() ||
+	if gotProperty.GetUuid() != rentID.String() ||
 		gotProperty.GetPropertyID() != int32(rentedProperty.PropertyId) ||
 		gotProperty.GetTravelerID() != int32(rentedProperty.TravelerId) ||
 		gotProperty.GetRentedAt() != rentedAt.Format(time.RFC3339) ||
@@ -433,7 +433,7 @@ func TestRentedPropertyMutationsBuildRecordAndValidateStatus(t *testing.T) {
 	repository := &fakeRepository{rentedPropertyStatus: 201}
 	server := NewSupabaseServer(repository)
 	request := &pb.RentedProp{
-		Uuid:       &pb.RentedPropID{Val: rentID.String()},
+		Uuid:       rentID.String(),
 		PropertyID: 2,
 		TravelerID: 3,
 	}

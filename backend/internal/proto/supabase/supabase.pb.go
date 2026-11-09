@@ -280,7 +280,7 @@ func (x *RentedPropID) GetVal() string {
 type RentedProp struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int32                  `protobuf:"varint,1,opt,name=Id,proto3" json:"Id,omitempty"`
-	Uuid          *RentedPropID          `protobuf:"bytes,2,opt,name=Uuid,proto3" json:"Uuid,omitempty"`
+	Uuid          string                 `protobuf:"bytes,2,opt,name=Uuid,proto3" json:"Uuid,omitempty"`
 	PropertyID    int32                  `protobuf:"varint,3,opt,name=PropertyID,proto3" json:"PropertyID,omitempty"`
 	TravelerID    int32                  `protobuf:"varint,4,opt,name=TravelerID,proto3" json:"TravelerID,omitempty"`
 	RentedAt      string                 `protobuf:"bytes,5,opt,name=RentedAt,proto3" json:"RentedAt,omitempty"`
@@ -328,11 +328,11 @@ func (x *RentedProp) GetId() int32 {
 	return 0
 }
 
-func (x *RentedProp) GetUuid() *RentedPropID {
+func (x *RentedProp) GetUuid() string {
 	if x != nil {
 		return x.Uuid
 	}
-	return nil
+	return ""
 }
 
 func (x *RentedProp) GetPropertyID() int32 {
@@ -424,7 +424,7 @@ func (x *PropertyID) GetVal() string {
 type Property struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int32                  `protobuf:"varint,1,opt,name=Id,proto3" json:"Id,omitempty"`
-	Uuid          *PropertyID            `protobuf:"bytes,2,opt,name=Uuid,proto3" json:"Uuid,omitempty"`
+	Uuid          string                 `protobuf:"bytes,2,opt,name=Uuid,proto3" json:"Uuid,omitempty"`
 	ManagerId     int32                  `protobuf:"varint,3,opt,name=Manager_id,json=ManagerId,proto3" json:"Manager_id,omitempty"` // relates to ManagerID message
 	Title         string                 `protobuf:"bytes,4,opt,name=Title,proto3" json:"Title,omitempty"`
 	Description   string                 `protobuf:"bytes,5,opt,name=Description,proto3" json:"Description,omitempty"`
@@ -477,11 +477,11 @@ func (x *Property) GetId() int32 {
 	return 0
 }
 
-func (x *Property) GetUuid() *PropertyID {
+func (x *Property) GetUuid() string {
 	if x != nil {
 		return x.Uuid
 	}
-	return nil
+	return ""
 }
 
 func (x *Property) GetManagerId() int32 {
@@ -607,7 +607,7 @@ func (x *TravelerID) GetVal() string {
 
 type Traveler struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
-	Uuid              *TravelerID            `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	Uuid              string                 `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
 	Id                int32                  `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
 	FirstName         string                 `protobuf:"bytes,3,opt,name=FirstName,proto3" json:"FirstName,omitempty"`
 	LastName          string                 `protobuf:"bytes,4,opt,name=LastName,proto3" json:"LastName,omitempty"`
@@ -649,11 +649,11 @@ func (*Traveler) Descriptor() ([]byte, []int) {
 	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{8}
 }
 
-func (x *Traveler) GetUuid() *TravelerID {
+func (x *Traveler) GetUuid() string {
 	if x != nil {
 		return x.Uuid
 	}
-	return nil
+	return ""
 }
 
 func (x *Traveler) GetId() int32 {
@@ -751,7 +751,7 @@ func (x *ManagerID) GetVal() string {
 
 type Manager struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Uuid          *ManagerID             `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
+	Uuid          string                 `protobuf:"bytes,1,opt,name=uuid,proto3" json:"uuid,omitempty"`
 	Id            int32                  `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
 	FirstName     string                 `protobuf:"bytes,3,opt,name=FirstName,proto3" json:"FirstName,omitempty"`
 	LastName      string                 `protobuf:"bytes,4,opt,name=LastName,proto3" json:"LastName,omitempty"`
@@ -790,11 +790,11 @@ func (*Manager) Descriptor() ([]byte, []int) {
 	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{10}
 }
 
-func (x *Manager) GetUuid() *ManagerID {
+func (x *Manager) GetUuid() string {
 	if x != nil {
 		return x.Uuid
 	}
-	return nil
+	return ""
 }
 
 func (x *Manager) GetId() int32 {
@@ -1369,11 +1369,11 @@ const file_internal_proto_supabase_supabase_proto_rawDesc = "" +
 	"\tCreatedAt\x18\n" +
 	" \x01(\tR\tCreatedAt\" \n" +
 	"\fRentedPropID\x12\x10\n" +
-	"\x03val\x18\x01 \x01(\tR\x03val\"\xf7\x01\n" +
+	"\x03val\x18\x01 \x01(\tR\x03val\"\xe8\x01\n" +
 	"\n" +
 	"RentedProp\x12\x0e\n" +
-	"\x02Id\x18\x01 \x01(\x05R\x02Id\x12!\n" +
-	"\x04Uuid\x18\x02 \x01(\v2\r.RentedPropIDR\x04Uuid\x12\x1e\n" +
+	"\x02Id\x18\x01 \x01(\x05R\x02Id\x12\x12\n" +
+	"\x04Uuid\x18\x02 \x01(\tR\x04Uuid\x12\x1e\n" +
 	"\n" +
 	"PropertyID\x18\x03 \x01(\x05R\n" +
 	"PropertyID\x12\x1e\n" +
@@ -1388,10 +1388,10 @@ const file_internal_proto_supabase_supabase_proto_rawDesc = "" +
 	"\tCreatedAt\x18\b \x01(\tR\tCreatedAt\"\x1e\n" +
 	"\n" +
 	"PropertyID\x12\x10\n" +
-	"\x03val\x18\x01 \x01(\tR\x03val\"\xfe\x02\n" +
+	"\x03val\x18\x01 \x01(\tR\x03val\"\xf1\x02\n" +
 	"\bProperty\x12\x0e\n" +
-	"\x02Id\x18\x01 \x01(\x05R\x02Id\x12\x1f\n" +
-	"\x04Uuid\x18\x02 \x01(\v2\v.PropertyIDR\x04Uuid\x12\x1d\n" +
+	"\x02Id\x18\x01 \x01(\x05R\x02Id\x12\x12\n" +
+	"\x04Uuid\x18\x02 \x01(\tR\x04Uuid\x12\x1d\n" +
 	"\n" +
 	"Manager_id\x18\x03 \x01(\x05R\tManagerId\x12\x14\n" +
 	"\x05Title\x18\x04 \x01(\tR\x05Title\x12 \n" +
@@ -1407,9 +1407,9 @@ const file_internal_proto_supabase_supabase_proto_rawDesc = "" +
 	"\tCreatedAt\x18\r \x01(\tR\tCreatedAt\"\x1e\n" +
 	"\n" +
 	"TravelerID\x12\x10\n" +
-	"\x03val\x18\x01 \x01(\tR\x03val\"\x8d\x02\n" +
-	"\bTraveler\x12\x1f\n" +
-	"\x04uuid\x18\x01 \x01(\v2\v.TravelerIDR\x04uuid\x12\x0e\n" +
+	"\x03val\x18\x01 \x01(\tR\x03val\"\x80\x02\n" +
+	"\bTraveler\x12\x12\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\x05R\x02id\x12\x1c\n" +
 	"\tFirstName\x18\x03 \x01(\tR\tFirstName\x12\x1a\n" +
 	"\bLastName\x18\x04 \x01(\tR\bLastName\x12(\n" +
@@ -1418,10 +1418,9 @@ const file_internal_proto_supabase_supabase_proto_rawDesc = "" +
 	"\x11ProfilePictureURL\x18\a \x01(\tR\x11ProfilePictureURL\x12\x1c\n" +
 	"\tCreatedAt\x18\b \x01(\tR\tCreatedAt\"\x1d\n" +
 	"\tManagerID\x12\x10\n" +
-	"\x03val\x18\x01 \x01(\tR\x03val\"\x91\x01\n" +
-	"\aManager\x12\x1e\n" +
-	"\x04uuid\x18\x01 \x01(\v2\n" +
-	".ManagerIDR\x04uuid\x12\x0e\n" +
+	"\x03val\x18\x01 \x01(\tR\x03val\"\x85\x01\n" +
+	"\aManager\x12\x12\n" +
+	"\x04uuid\x18\x01 \x01(\tR\x04uuid\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\x05R\x02id\x12\x1c\n" +
 	"\tFirstName\x18\x03 \x01(\tR\tFirstName\x12\x1a\n" +
 	"\bLastName\x18\x04 \x01(\tR\bLastName\x12\x1c\n" +
@@ -1526,75 +1525,71 @@ var file_internal_proto_supabase_supabase_proto_goTypes = []any{
 	(*PaymentMutationResponse)(nil),    // 20: PaymentMutationResponse
 }
 var file_internal_proto_supabase_supabase_proto_depIdxs = []int32{
-	3,  // 0: RentedProp.Uuid:type_name -> RentedPropID
-	5,  // 1: Property.Uuid:type_name -> PropertyID
-	7,  // 2: Traveler.uuid:type_name -> TravelerID
-	9,  // 3: Manager.uuid:type_name -> ManagerID
-	0,  // 4: GetTravelerResponse.status:type_name -> Status
-	8,  // 5: GetTravelerResponse.traveler:type_name -> Traveler
-	0,  // 6: TravelerMutationResponse.status:type_name -> Status
-	7,  // 7: TravelerMutationResponse.uuid:type_name -> TravelerID
-	0,  // 8: GetManagerResponse.status:type_name -> Status
-	10, // 9: GetManagerResponse.manager:type_name -> Manager
-	0,  // 10: ManagerMutationResponse.status:type_name -> Status
-	9,  // 11: ManagerMutationResponse.uuid:type_name -> ManagerID
-	0,  // 12: GetPropertyResponse.status:type_name -> Status
-	6,  // 13: GetPropertyResponse.properties:type_name -> Property
-	0,  // 14: PropertyMutationResponse.status:type_name -> Status
-	5,  // 15: PropertyMutationResponse.property_id:type_name -> PropertyID
-	0,  // 16: GetRentedPropResponse.status:type_name -> Status
-	4,  // 17: GetRentedPropResponse.RentedProps:type_name -> RentedProp
-	0,  // 18: RentedPropMutationResponse.status:type_name -> Status
-	3,  // 19: RentedPropMutationResponse.rentedPropID:type_name -> RentedPropID
-	0,  // 20: GetPaymentResponse.status:type_name -> Status
-	2,  // 21: GetPaymentResponse.payment:type_name -> Payment
-	0,  // 22: PaymentMutationResponse.status:type_name -> Status
-	1,  // 23: PaymentMutationResponse.paymentID:type_name -> PaymentID
-	7,  // 24: SupabaseService.GetTraveler:input_type -> TravelerID
-	8,  // 25: SupabaseService.CreateTraveler:input_type -> Traveler
-	8,  // 26: SupabaseService.UpdateTraveler:input_type -> Traveler
-	7,  // 27: SupabaseService.DeleteTraveler:input_type -> TravelerID
-	9,  // 28: SupabaseService.GetManager:input_type -> ManagerID
-	10, // 29: SupabaseService.CreateManager:input_type -> Manager
-	10, // 30: SupabaseService.UpdateManager:input_type -> Manager
-	9,  // 31: SupabaseService.DeleteManager:input_type -> ManagerID
-	5,  // 32: SupabaseService.GetProperty:input_type -> PropertyID
-	6,  // 33: SupabaseService.CreateProperty:input_type -> Property
-	6,  // 34: SupabaseService.UpdateProperty:input_type -> Property
-	5,  // 35: SupabaseService.DeleteProperty:input_type -> PropertyID
-	3,  // 36: SupabaseService.GetRentedProp:input_type -> RentedPropID
-	4,  // 37: SupabaseService.CreateRentedProp:input_type -> RentedProp
-	4,  // 38: SupabaseService.UpdateRentedProp:input_type -> RentedProp
-	3,  // 39: SupabaseService.DeleteRentedProp:input_type -> RentedPropID
-	1,  // 40: SupabaseService.GetPayment:input_type -> PaymentID
-	2,  // 41: SupabaseService.CreatePayment:input_type -> Payment
-	2,  // 42: SupabaseService.UpdatePayment:input_type -> Payment
-	1,  // 43: SupabaseService.DeletePayment:input_type -> PaymentID
-	11, // 44: SupabaseService.GetTraveler:output_type -> GetTravelerResponse
-	12, // 45: SupabaseService.CreateTraveler:output_type -> TravelerMutationResponse
-	12, // 46: SupabaseService.UpdateTraveler:output_type -> TravelerMutationResponse
-	12, // 47: SupabaseService.DeleteTraveler:output_type -> TravelerMutationResponse
-	13, // 48: SupabaseService.GetManager:output_type -> GetManagerResponse
-	14, // 49: SupabaseService.CreateManager:output_type -> ManagerMutationResponse
-	14, // 50: SupabaseService.UpdateManager:output_type -> ManagerMutationResponse
-	14, // 51: SupabaseService.DeleteManager:output_type -> ManagerMutationResponse
-	15, // 52: SupabaseService.GetProperty:output_type -> GetPropertyResponse
-	16, // 53: SupabaseService.CreateProperty:output_type -> PropertyMutationResponse
-	16, // 54: SupabaseService.UpdateProperty:output_type -> PropertyMutationResponse
-	16, // 55: SupabaseService.DeleteProperty:output_type -> PropertyMutationResponse
-	17, // 56: SupabaseService.GetRentedProp:output_type -> GetRentedPropResponse
-	18, // 57: SupabaseService.CreateRentedProp:output_type -> RentedPropMutationResponse
-	18, // 58: SupabaseService.UpdateRentedProp:output_type -> RentedPropMutationResponse
-	18, // 59: SupabaseService.DeleteRentedProp:output_type -> RentedPropMutationResponse
-	19, // 60: SupabaseService.GetPayment:output_type -> GetPaymentResponse
-	20, // 61: SupabaseService.CreatePayment:output_type -> PaymentMutationResponse
-	20, // 62: SupabaseService.UpdatePayment:output_type -> PaymentMutationResponse
-	20, // 63: SupabaseService.DeletePayment:output_type -> PaymentMutationResponse
-	44, // [44:64] is the sub-list for method output_type
-	24, // [24:44] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	0,  // 0: GetTravelerResponse.status:type_name -> Status
+	8,  // 1: GetTravelerResponse.traveler:type_name -> Traveler
+	0,  // 2: TravelerMutationResponse.status:type_name -> Status
+	7,  // 3: TravelerMutationResponse.uuid:type_name -> TravelerID
+	0,  // 4: GetManagerResponse.status:type_name -> Status
+	10, // 5: GetManagerResponse.manager:type_name -> Manager
+	0,  // 6: ManagerMutationResponse.status:type_name -> Status
+	9,  // 7: ManagerMutationResponse.uuid:type_name -> ManagerID
+	0,  // 8: GetPropertyResponse.status:type_name -> Status
+	6,  // 9: GetPropertyResponse.properties:type_name -> Property
+	0,  // 10: PropertyMutationResponse.status:type_name -> Status
+	5,  // 11: PropertyMutationResponse.property_id:type_name -> PropertyID
+	0,  // 12: GetRentedPropResponse.status:type_name -> Status
+	4,  // 13: GetRentedPropResponse.RentedProps:type_name -> RentedProp
+	0,  // 14: RentedPropMutationResponse.status:type_name -> Status
+	3,  // 15: RentedPropMutationResponse.rentedPropID:type_name -> RentedPropID
+	0,  // 16: GetPaymentResponse.status:type_name -> Status
+	2,  // 17: GetPaymentResponse.payment:type_name -> Payment
+	0,  // 18: PaymentMutationResponse.status:type_name -> Status
+	1,  // 19: PaymentMutationResponse.paymentID:type_name -> PaymentID
+	7,  // 20: SupabaseService.GetTraveler:input_type -> TravelerID
+	8,  // 21: SupabaseService.CreateTraveler:input_type -> Traveler
+	8,  // 22: SupabaseService.UpdateTraveler:input_type -> Traveler
+	7,  // 23: SupabaseService.DeleteTraveler:input_type -> TravelerID
+	9,  // 24: SupabaseService.GetManager:input_type -> ManagerID
+	10, // 25: SupabaseService.CreateManager:input_type -> Manager
+	10, // 26: SupabaseService.UpdateManager:input_type -> Manager
+	9,  // 27: SupabaseService.DeleteManager:input_type -> ManagerID
+	5,  // 28: SupabaseService.GetProperty:input_type -> PropertyID
+	6,  // 29: SupabaseService.CreateProperty:input_type -> Property
+	6,  // 30: SupabaseService.UpdateProperty:input_type -> Property
+	5,  // 31: SupabaseService.DeleteProperty:input_type -> PropertyID
+	3,  // 32: SupabaseService.GetRentedProp:input_type -> RentedPropID
+	4,  // 33: SupabaseService.CreateRentedProp:input_type -> RentedProp
+	4,  // 34: SupabaseService.UpdateRentedProp:input_type -> RentedProp
+	3,  // 35: SupabaseService.DeleteRentedProp:input_type -> RentedPropID
+	1,  // 36: SupabaseService.GetPayment:input_type -> PaymentID
+	2,  // 37: SupabaseService.CreatePayment:input_type -> Payment
+	2,  // 38: SupabaseService.UpdatePayment:input_type -> Payment
+	1,  // 39: SupabaseService.DeletePayment:input_type -> PaymentID
+	11, // 40: SupabaseService.GetTraveler:output_type -> GetTravelerResponse
+	12, // 41: SupabaseService.CreateTraveler:output_type -> TravelerMutationResponse
+	12, // 42: SupabaseService.UpdateTraveler:output_type -> TravelerMutationResponse
+	12, // 43: SupabaseService.DeleteTraveler:output_type -> TravelerMutationResponse
+	13, // 44: SupabaseService.GetManager:output_type -> GetManagerResponse
+	14, // 45: SupabaseService.CreateManager:output_type -> ManagerMutationResponse
+	14, // 46: SupabaseService.UpdateManager:output_type -> ManagerMutationResponse
+	14, // 47: SupabaseService.DeleteManager:output_type -> ManagerMutationResponse
+	15, // 48: SupabaseService.GetProperty:output_type -> GetPropertyResponse
+	16, // 49: SupabaseService.CreateProperty:output_type -> PropertyMutationResponse
+	16, // 50: SupabaseService.UpdateProperty:output_type -> PropertyMutationResponse
+	16, // 51: SupabaseService.DeleteProperty:output_type -> PropertyMutationResponse
+	17, // 52: SupabaseService.GetRentedProp:output_type -> GetRentedPropResponse
+	18, // 53: SupabaseService.CreateRentedProp:output_type -> RentedPropMutationResponse
+	18, // 54: SupabaseService.UpdateRentedProp:output_type -> RentedPropMutationResponse
+	18, // 55: SupabaseService.DeleteRentedProp:output_type -> RentedPropMutationResponse
+	19, // 56: SupabaseService.GetPayment:output_type -> GetPaymentResponse
+	20, // 57: SupabaseService.CreatePayment:output_type -> PaymentMutationResponse
+	20, // 58: SupabaseService.UpdatePayment:output_type -> PaymentMutationResponse
+	20, // 59: SupabaseService.DeletePayment:output_type -> PaymentMutationResponse
+	40, // [40:60] is the sub-list for method output_type
+	20, // [20:40] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_internal_proto_supabase_supabase_proto_init() }
