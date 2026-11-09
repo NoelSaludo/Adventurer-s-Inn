@@ -92,4 +92,40 @@ func (r *supabaseRepository) DeleteManager(uuid string) (int32, error) {
 	return 200, nil
 }
 
+func (r *supabaseRepository) GetProperty(uuid string) (*model.Property, error) {
+	properties := []*model.Property{}
+	_, err := r.client.From("properties").Select("*", "missing", false).Eq("property_id", uuid).ExecuteTo(&properties)
+	if err != nil {
+		return nil, err
+	}
+	if len(properties) == 0 {
+		return nil, nil
+	}
+	return properties[0], nil
+}
+
+func (r *supabaseRepository) CreateProperty(property model.Property) (int32, error) {
+	_, _, err := r.client.From("properties").Insert(property, false, "missing", "ignore", "never").Execute()
+	if err != nil {
+		return 0, err
+	}
+	return 201, nil
+}
+
+func (r *supabaseRepository) UpdateProperty(property model.Property) (int32, error) {
+	_, _, err := r.client.From("properties").Update(property, "", "").Execute()
+	if err != nil {
+		return 0, err
+	}
+	return 200, nil
+}
+
+func (r *supabaseRepository) DeleteProperty(uuid string) (int32, error) {
+	_, _, err := r.client.From("properties").Delete("", "ignore").Eq("property_id", uuid).Execute()
+	if err != nil {
+		return 0, err
+	}
+	return 200, nil
+}
+
 var _ travelerRepository = (*supabaseRepository)(nil)

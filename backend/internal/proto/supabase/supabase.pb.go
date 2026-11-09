@@ -73,6 +73,190 @@ func (x *Status) GetHttpMessage() string {
 	return ""
 }
 
+type PropertyID struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Val           string                 `protobuf:"bytes,1,opt,name=val,proto3" json:"val,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PropertyID) Reset() {
+	*x = PropertyID{}
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PropertyID) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PropertyID) ProtoMessage() {}
+
+func (x *PropertyID) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PropertyID.ProtoReflect.Descriptor instead.
+func (*PropertyID) Descriptor() ([]byte, []int) {
+	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *PropertyID) GetVal() string {
+	if x != nil {
+		return x.Val
+	}
+	return ""
+}
+
+type Property struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            int32                  `protobuf:"varint,1,opt,name=Id,proto3" json:"Id,omitempty"`
+	Uuid          *PropertyID            `protobuf:"bytes,2,opt,name=Uuid,proto3" json:"Uuid,omitempty"`
+	ManagerId     int32                  `protobuf:"varint,3,opt,name=Manager_id,json=ManagerId,proto3" json:"Manager_id,omitempty"`
+	Title         string                 `protobuf:"bytes,4,opt,name=Title,proto3" json:"Title,omitempty"`
+	Description   string                 `protobuf:"bytes,5,opt,name=Description,proto3" json:"Description,omitempty"`
+	Address       string                 `protobuf:"bytes,6,opt,name=Address,proto3" json:"Address,omitempty"`
+	Rate          float32                `protobuf:"fixed32,7,opt,name=Rate,proto3" json:"Rate,omitempty"`
+	Amenities     []string               `protobuf:"bytes,8,rep,name=Amenities,proto3" json:"Amenities,omitempty"`
+	Availability  bool                   `protobuf:"varint,9,opt,name=Availability,proto3" json:"Availability,omitempty"`
+	Occupancy     int32                  `protobuf:"varint,10,opt,name=Occupancy,proto3" json:"Occupancy,omitempty"`
+	TPReference   string                 `protobuf:"bytes,11,opt,name=TPReference,proto3" json:"TPReference,omitempty"`
+	ImagesURL     []string               `protobuf:"bytes,12,rep,name=ImagesURL,proto3" json:"ImagesURL,omitempty"`
+	CreatedAt     string                 `protobuf:"bytes,13,opt,name=CreatedAt,proto3" json:"CreatedAt,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Property) Reset() {
+	*x = Property{}
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Property) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Property) ProtoMessage() {}
+
+func (x *Property) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Property.ProtoReflect.Descriptor instead.
+func (*Property) Descriptor() ([]byte, []int) {
+	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *Property) GetId() int32 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *Property) GetUuid() *PropertyID {
+	if x != nil {
+		return x.Uuid
+	}
+	return nil
+}
+
+func (x *Property) GetManagerId() int32 {
+	if x != nil {
+		return x.ManagerId
+	}
+	return 0
+}
+
+func (x *Property) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *Property) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *Property) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
+}
+
+func (x *Property) GetRate() float32 {
+	if x != nil {
+		return x.Rate
+	}
+	return 0
+}
+
+func (x *Property) GetAmenities() []string {
+	if x != nil {
+		return x.Amenities
+	}
+	return nil
+}
+
+func (x *Property) GetAvailability() bool {
+	if x != nil {
+		return x.Availability
+	}
+	return false
+}
+
+func (x *Property) GetOccupancy() int32 {
+	if x != nil {
+		return x.Occupancy
+	}
+	return 0
+}
+
+func (x *Property) GetTPReference() string {
+	if x != nil {
+		return x.TPReference
+	}
+	return ""
+}
+
+func (x *Property) GetImagesURL() []string {
+	if x != nil {
+		return x.ImagesURL
+	}
+	return nil
+}
+
+func (x *Property) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
 type TravelerID struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Val           string                 `protobuf:"bytes,1,opt,name=val,proto3" json:"val,omitempty"`
@@ -82,7 +266,7 @@ type TravelerID struct {
 
 func (x *TravelerID) Reset() {
 	*x = TravelerID{}
-	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[1]
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -94,7 +278,7 @@ func (x *TravelerID) String() string {
 func (*TravelerID) ProtoMessage() {}
 
 func (x *TravelerID) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[1]
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -107,7 +291,7 @@ func (x *TravelerID) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TravelerID.ProtoReflect.Descriptor instead.
 func (*TravelerID) Descriptor() ([]byte, []int) {
-	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{1}
+	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *TravelerID) GetVal() string {
@@ -133,7 +317,7 @@ type Traveler struct {
 
 func (x *Traveler) Reset() {
 	*x = Traveler{}
-	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[2]
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -145,7 +329,7 @@ func (x *Traveler) String() string {
 func (*Traveler) ProtoMessage() {}
 
 func (x *Traveler) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[2]
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -158,7 +342,7 @@ func (x *Traveler) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Traveler.ProtoReflect.Descriptor instead.
 func (*Traveler) Descriptor() ([]byte, []int) {
-	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{2}
+	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Traveler) GetUuid() *TravelerID {
@@ -226,7 +410,7 @@ type ManagerID struct {
 
 func (x *ManagerID) Reset() {
 	*x = ManagerID{}
-	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[3]
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -238,7 +422,7 @@ func (x *ManagerID) String() string {
 func (*ManagerID) ProtoMessage() {}
 
 func (x *ManagerID) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[3]
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -251,7 +435,7 @@ func (x *ManagerID) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ManagerID.ProtoReflect.Descriptor instead.
 func (*ManagerID) Descriptor() ([]byte, []int) {
-	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{3}
+	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ManagerID) GetVal() string {
@@ -274,7 +458,7 @@ type Manager struct {
 
 func (x *Manager) Reset() {
 	*x = Manager{}
-	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[4]
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -286,7 +470,7 @@ func (x *Manager) String() string {
 func (*Manager) ProtoMessage() {}
 
 func (x *Manager) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[4]
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -299,7 +483,7 @@ func (x *Manager) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Manager.ProtoReflect.Descriptor instead.
 func (*Manager) Descriptor() ([]byte, []int) {
-	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{4}
+	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Manager) GetUuid() *ManagerID {
@@ -347,7 +531,7 @@ type GetTravelerResponse struct {
 
 func (x *GetTravelerResponse) Reset() {
 	*x = GetTravelerResponse{}
-	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[5]
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -359,7 +543,7 @@ func (x *GetTravelerResponse) String() string {
 func (*GetTravelerResponse) ProtoMessage() {}
 
 func (x *GetTravelerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[5]
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -372,7 +556,7 @@ func (x *GetTravelerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTravelerResponse.ProtoReflect.Descriptor instead.
 func (*GetTravelerResponse) Descriptor() ([]byte, []int) {
-	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{5}
+	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetTravelerResponse) GetStatus() *Status {
@@ -399,7 +583,7 @@ type TravelerMutationResponse struct {
 
 func (x *TravelerMutationResponse) Reset() {
 	*x = TravelerMutationResponse{}
-	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[6]
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -411,7 +595,7 @@ func (x *TravelerMutationResponse) String() string {
 func (*TravelerMutationResponse) ProtoMessage() {}
 
 func (x *TravelerMutationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[6]
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -424,7 +608,7 @@ func (x *TravelerMutationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TravelerMutationResponse.ProtoReflect.Descriptor instead.
 func (*TravelerMutationResponse) Descriptor() ([]byte, []int) {
-	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{6}
+	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *TravelerMutationResponse) GetStatus() *Status {
@@ -451,7 +635,7 @@ type GetManagerResponse struct {
 
 func (x *GetManagerResponse) Reset() {
 	*x = GetManagerResponse{}
-	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[7]
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -463,7 +647,7 @@ func (x *GetManagerResponse) String() string {
 func (*GetManagerResponse) ProtoMessage() {}
 
 func (x *GetManagerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[7]
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -476,7 +660,7 @@ func (x *GetManagerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetManagerResponse.ProtoReflect.Descriptor instead.
 func (*GetManagerResponse) Descriptor() ([]byte, []int) {
-	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{7}
+	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetManagerResponse) GetStatus() *Status {
@@ -503,7 +687,7 @@ type ManagerMutationResponse struct {
 
 func (x *ManagerMutationResponse) Reset() {
 	*x = ManagerMutationResponse{}
-	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[8]
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -515,7 +699,7 @@ func (x *ManagerMutationResponse) String() string {
 func (*ManagerMutationResponse) ProtoMessage() {}
 
 func (x *ManagerMutationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[8]
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -528,7 +712,7 @@ func (x *ManagerMutationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ManagerMutationResponse.ProtoReflect.Descriptor instead.
 func (*ManagerMutationResponse) Descriptor() ([]byte, []int) {
-	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{8}
+	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ManagerMutationResponse) GetStatus() *Status {
@@ -545,6 +729,110 @@ func (x *ManagerMutationResponse) GetUuid() *ManagerID {
 	return nil
 }
 
+type GetPropertyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        *Status                `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	Properties    []*Property            `protobuf:"bytes,2,rep,name=properties,proto3" json:"properties,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPropertyResponse) Reset() {
+	*x = GetPropertyResponse{}
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPropertyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPropertyResponse) ProtoMessage() {}
+
+func (x *GetPropertyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPropertyResponse.ProtoReflect.Descriptor instead.
+func (*GetPropertyResponse) Descriptor() ([]byte, []int) {
+	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *GetPropertyResponse) GetStatus() *Status {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
+func (x *GetPropertyResponse) GetProperties() []*Property {
+	if x != nil {
+		return x.Properties
+	}
+	return nil
+}
+
+type PropertyMutationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        *Status                `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	PropertyId    *PropertyID            `protobuf:"bytes,2,opt,name=property_id,json=propertyId,proto3" json:"property_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PropertyMutationResponse) Reset() {
+	*x = PropertyMutationResponse{}
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PropertyMutationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PropertyMutationResponse) ProtoMessage() {}
+
+func (x *PropertyMutationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_proto_supabase_supabase_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PropertyMutationResponse.ProtoReflect.Descriptor instead.
+func (*PropertyMutationResponse) Descriptor() ([]byte, []int) {
+	return file_internal_proto_supabase_supabase_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *PropertyMutationResponse) GetStatus() *Status {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
+func (x *PropertyMutationResponse) GetPropertyId() *PropertyID {
+	if x != nil {
+		return x.PropertyId
+	}
+	return nil
+}
+
 var File_internal_proto_supabase_supabase_proto protoreflect.FileDescriptor
 
 const file_internal_proto_supabase_supabase_proto_rawDesc = "" +
@@ -554,6 +842,25 @@ const file_internal_proto_supabase_supabase_proto_rawDesc = "" +
 	"\vhttp_status\x18\x01 \x01(\x05R\n" +
 	"httpStatus\x12!\n" +
 	"\fhttp_message\x18\x02 \x01(\tR\vhttpMessage\"\x1e\n" +
+	"\n" +
+	"PropertyID\x12\x10\n" +
+	"\x03val\x18\x01 \x01(\tR\x03val\"\xfe\x02\n" +
+	"\bProperty\x12\x0e\n" +
+	"\x02Id\x18\x01 \x01(\x05R\x02Id\x12\x1f\n" +
+	"\x04Uuid\x18\x02 \x01(\v2\v.PropertyIDR\x04Uuid\x12\x1d\n" +
+	"\n" +
+	"Manager_id\x18\x03 \x01(\x05R\tManagerId\x12\x14\n" +
+	"\x05Title\x18\x04 \x01(\tR\x05Title\x12 \n" +
+	"\vDescription\x18\x05 \x01(\tR\vDescription\x12\x18\n" +
+	"\aAddress\x18\x06 \x01(\tR\aAddress\x12\x12\n" +
+	"\x04Rate\x18\a \x01(\x02R\x04Rate\x12\x1c\n" +
+	"\tAmenities\x18\b \x03(\tR\tAmenities\x12\"\n" +
+	"\fAvailability\x18\t \x01(\bR\fAvailability\x12\x1c\n" +
+	"\tOccupancy\x18\n" +
+	" \x01(\x05R\tOccupancy\x12 \n" +
+	"\vTPReference\x18\v \x01(\tR\vTPReference\x12\x1c\n" +
+	"\tImagesURL\x18\f \x03(\tR\tImagesURL\x12\x1c\n" +
+	"\tCreatedAt\x18\r \x01(\tR\tCreatedAt\"\x1e\n" +
 	"\n" +
 	"TravelerID\x12\x10\n" +
 	"\x03val\x18\x01 \x01(\tR\x03val\"\x8d\x02\n" +
@@ -587,7 +894,16 @@ const file_internal_proto_supabase_supabase_proto_rawDesc = "" +
 	"\x17ManagerMutationResponse\x12\x1f\n" +
 	"\x06status\x18\x01 \x01(\v2\a.StatusR\x06status\x12\x1e\n" +
 	"\x04uuid\x18\x02 \x01(\v2\n" +
-	".ManagerIDR\x04uuid2\xcd\x03\n" +
+	".ManagerIDR\x04uuid\"a\n" +
+	"\x13GetPropertyResponse\x12\x1f\n" +
+	"\x06status\x18\x01 \x01(\v2\a.StatusR\x06status\x12)\n" +
+	"\n" +
+	"properties\x18\x02 \x03(\v2\t.PropertyR\n" +
+	"properties\"i\n" +
+	"\x18PropertyMutationResponse\x12\x1f\n" +
+	"\x06status\x18\x01 \x01(\v2\a.StatusR\x06status\x12,\n" +
+	"\vproperty_id\x18\x02 \x01(\v2\v.PropertyIDR\n" +
+	"propertyId2\xb1\x05\n" +
 	"\x0fSupabaseService\x122\n" +
 	"\vGetTraveler\x12\v.TravelerID\x1a\x14.GetTravelerResponse\"\x00\x128\n" +
 	"\x0eCreateTraveler\x12\t.Traveler\x1a\x19.TravelerMutationResponse\"\x00\x128\n" +
@@ -599,7 +915,11 @@ const file_internal_proto_supabase_supabase_proto_rawDesc = "" +
 	"\rCreateManager\x12\b.Manager\x1a\x18.ManagerMutationResponse\"\x00\x125\n" +
 	"\rUpdateManager\x12\b.Manager\x1a\x18.ManagerMutationResponse\"\x00\x127\n" +
 	"\rDeleteManager\x12\n" +
-	".ManagerID\x1a\x18.ManagerMutationResponse\"\x00B\"Z adventurers-inn.com/m/supabasepbb\x06proto3"
+	".ManagerID\x1a\x18.ManagerMutationResponse\"\x00\x122\n" +
+	"\vGetProperty\x12\v.PropertyID\x1a\x14.GetPropertyResponse\"\x00\x128\n" +
+	"\x0eCreateProperty\x12\t.Property\x1a\x19.PropertyMutationResponse\"\x00\x128\n" +
+	"\x0eUpdateProperty\x12\t.Property\x1a\x19.PropertyMutationResponse\"\x00\x12:\n" +
+	"\x0eDeleteProperty\x12\v.PropertyID\x1a\x19.PropertyMutationResponse\"\x00B\"Z adventurers-inn.com/m/supabasepbb\x06proto3"
 
 var (
 	file_internal_proto_supabase_supabase_proto_rawDescOnce sync.Once
@@ -613,50 +933,67 @@ func file_internal_proto_supabase_supabase_proto_rawDescGZIP() []byte {
 	return file_internal_proto_supabase_supabase_proto_rawDescData
 }
 
-var file_internal_proto_supabase_supabase_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_internal_proto_supabase_supabase_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_internal_proto_supabase_supabase_proto_goTypes = []any{
 	(*Status)(nil),                   // 0: Status
-	(*TravelerID)(nil),               // 1: TravelerID
-	(*Traveler)(nil),                 // 2: Traveler
-	(*ManagerID)(nil),                // 3: ManagerID
-	(*Manager)(nil),                  // 4: Manager
-	(*GetTravelerResponse)(nil),      // 5: GetTravelerResponse
-	(*TravelerMutationResponse)(nil), // 6: TravelerMutationResponse
-	(*GetManagerResponse)(nil),       // 7: GetManagerResponse
-	(*ManagerMutationResponse)(nil),  // 8: ManagerMutationResponse
+	(*PropertyID)(nil),               // 1: PropertyID
+	(*Property)(nil),                 // 2: Property
+	(*TravelerID)(nil),               // 3: TravelerID
+	(*Traveler)(nil),                 // 4: Traveler
+	(*ManagerID)(nil),                // 5: ManagerID
+	(*Manager)(nil),                  // 6: Manager
+	(*GetTravelerResponse)(nil),      // 7: GetTravelerResponse
+	(*TravelerMutationResponse)(nil), // 8: TravelerMutationResponse
+	(*GetManagerResponse)(nil),       // 9: GetManagerResponse
+	(*ManagerMutationResponse)(nil),  // 10: ManagerMutationResponse
+	(*GetPropertyResponse)(nil),      // 11: GetPropertyResponse
+	(*PropertyMutationResponse)(nil), // 12: PropertyMutationResponse
 }
 var file_internal_proto_supabase_supabase_proto_depIdxs = []int32{
-	1,  // 0: Traveler.uuid:type_name -> TravelerID
-	3,  // 1: Manager.uuid:type_name -> ManagerID
-	0,  // 2: GetTravelerResponse.status:type_name -> Status
-	2,  // 3: GetTravelerResponse.traveler:type_name -> Traveler
-	0,  // 4: TravelerMutationResponse.status:type_name -> Status
-	1,  // 5: TravelerMutationResponse.uuid:type_name -> TravelerID
-	0,  // 6: GetManagerResponse.status:type_name -> Status
-	4,  // 7: GetManagerResponse.manager:type_name -> Manager
-	0,  // 8: ManagerMutationResponse.status:type_name -> Status
-	3,  // 9: ManagerMutationResponse.uuid:type_name -> ManagerID
-	1,  // 10: SupabaseService.GetTraveler:input_type -> TravelerID
-	2,  // 11: SupabaseService.CreateTraveler:input_type -> Traveler
-	2,  // 12: SupabaseService.UpdateTraveler:input_type -> Traveler
-	1,  // 13: SupabaseService.DeleteTraveler:input_type -> TravelerID
-	3,  // 14: SupabaseService.GetManager:input_type -> ManagerID
-	4,  // 15: SupabaseService.CreateManager:input_type -> Manager
-	4,  // 16: SupabaseService.UpdateManager:input_type -> Manager
-	3,  // 17: SupabaseService.DeleteManager:input_type -> ManagerID
-	5,  // 18: SupabaseService.GetTraveler:output_type -> GetTravelerResponse
-	6,  // 19: SupabaseService.CreateTraveler:output_type -> TravelerMutationResponse
-	6,  // 20: SupabaseService.UpdateTraveler:output_type -> TravelerMutationResponse
-	6,  // 21: SupabaseService.DeleteTraveler:output_type -> TravelerMutationResponse
-	7,  // 22: SupabaseService.GetManager:output_type -> GetManagerResponse
-	8,  // 23: SupabaseService.CreateManager:output_type -> ManagerMutationResponse
-	8,  // 24: SupabaseService.UpdateManager:output_type -> ManagerMutationResponse
-	8,  // 25: SupabaseService.DeleteManager:output_type -> ManagerMutationResponse
-	18, // [18:26] is the sub-list for method output_type
-	10, // [10:18] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	1,  // 0: Property.Uuid:type_name -> PropertyID
+	3,  // 1: Traveler.uuid:type_name -> TravelerID
+	5,  // 2: Manager.uuid:type_name -> ManagerID
+	0,  // 3: GetTravelerResponse.status:type_name -> Status
+	4,  // 4: GetTravelerResponse.traveler:type_name -> Traveler
+	0,  // 5: TravelerMutationResponse.status:type_name -> Status
+	3,  // 6: TravelerMutationResponse.uuid:type_name -> TravelerID
+	0,  // 7: GetManagerResponse.status:type_name -> Status
+	6,  // 8: GetManagerResponse.manager:type_name -> Manager
+	0,  // 9: ManagerMutationResponse.status:type_name -> Status
+	5,  // 10: ManagerMutationResponse.uuid:type_name -> ManagerID
+	0,  // 11: GetPropertyResponse.status:type_name -> Status
+	2,  // 12: GetPropertyResponse.properties:type_name -> Property
+	0,  // 13: PropertyMutationResponse.status:type_name -> Status
+	1,  // 14: PropertyMutationResponse.property_id:type_name -> PropertyID
+	3,  // 15: SupabaseService.GetTraveler:input_type -> TravelerID
+	4,  // 16: SupabaseService.CreateTraveler:input_type -> Traveler
+	4,  // 17: SupabaseService.UpdateTraveler:input_type -> Traveler
+	3,  // 18: SupabaseService.DeleteTraveler:input_type -> TravelerID
+	5,  // 19: SupabaseService.GetManager:input_type -> ManagerID
+	6,  // 20: SupabaseService.CreateManager:input_type -> Manager
+	6,  // 21: SupabaseService.UpdateManager:input_type -> Manager
+	5,  // 22: SupabaseService.DeleteManager:input_type -> ManagerID
+	1,  // 23: SupabaseService.GetProperty:input_type -> PropertyID
+	2,  // 24: SupabaseService.CreateProperty:input_type -> Property
+	2,  // 25: SupabaseService.UpdateProperty:input_type -> Property
+	1,  // 26: SupabaseService.DeleteProperty:input_type -> PropertyID
+	7,  // 27: SupabaseService.GetTraveler:output_type -> GetTravelerResponse
+	8,  // 28: SupabaseService.CreateTraveler:output_type -> TravelerMutationResponse
+	8,  // 29: SupabaseService.UpdateTraveler:output_type -> TravelerMutationResponse
+	8,  // 30: SupabaseService.DeleteTraveler:output_type -> TravelerMutationResponse
+	9,  // 31: SupabaseService.GetManager:output_type -> GetManagerResponse
+	10, // 32: SupabaseService.CreateManager:output_type -> ManagerMutationResponse
+	10, // 33: SupabaseService.UpdateManager:output_type -> ManagerMutationResponse
+	10, // 34: SupabaseService.DeleteManager:output_type -> ManagerMutationResponse
+	11, // 35: SupabaseService.GetProperty:output_type -> GetPropertyResponse
+	12, // 36: SupabaseService.CreateProperty:output_type -> PropertyMutationResponse
+	12, // 37: SupabaseService.UpdateProperty:output_type -> PropertyMutationResponse
+	12, // 38: SupabaseService.DeleteProperty:output_type -> PropertyMutationResponse
+	27, // [27:39] is the sub-list for method output_type
+	15, // [15:27] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_internal_proto_supabase_supabase_proto_init() }
@@ -670,7 +1007,7 @@ func file_internal_proto_supabase_supabase_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_internal_proto_supabase_supabase_proto_rawDesc), len(file_internal_proto_supabase_supabase_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
