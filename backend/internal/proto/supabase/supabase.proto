@@ -11,11 +11,33 @@ service SupabaseService {
     rpc CreateManager(Manager) returns (ManagerMutationResponse) {}
     rpc UpdateManager(Manager) returns (ManagerMutationResponse) {}
     rpc DeleteManager(ManagerID) returns (ManagerMutationResponse) {}
+
+    rpc GetProperty(PropertyID) returns (GetPropertyResponse) {}
+    rpc CreateProperty(Property) returns (PropertyMutationResponse) {}
+    rpc UpdateProperty(Property) returns (PropertyMutationResponse) {}
+    rpc DeleteProperty(PropertyID) returns (PropertyMutationResponse) {}
 }
 
 message Status {
     int32 http_status = 1;
     string http_message = 2;
+}
+
+message PropertyID {string val = 1;}
+message Property {
+    int32 Id = 1;
+    PropertyID Uuid = 2;
+    int32 Manager_id = 3;
+	string Title = 4;
+	string Description = 5;
+	string Address = 6;
+	float Rate = 7;
+	repeated string Amenities = 8;
+	bool Availability = 9;
+	int32 Occupancy = 10;
+	string TPReference = 11;
+	repeated string ImagesURL = 12;
+	string CreatedAt = 13;
 }
 
 message TravelerID {string val = 1;}
@@ -55,4 +77,13 @@ message GetManagerResponse {
 message ManagerMutationResponse {
     Status status = 1;
     ManagerID uuid = 2;
+}
+
+message GetPropertyResponse {
+    Status status = 1;
+    repeated Property properties = 2;
+}
+message PropertyMutationResponse {
+    Status status = 1;
+    PropertyID property_id = 2;
 }

@@ -21,6 +21,7 @@ import (
 	db "adventurers-inn.com/m/internal/database"
 	model "adventurers-inn.com/m/internal/model"
 	pb "adventurers-inn.com/m/internal/proto/supabase"
+	"github.com/google/uuid"
 	"github.com/joho/godotenv"
 	"google.golang.org/grpc"
 )
@@ -39,10 +40,16 @@ type travelerRepository interface {
 	CreateTraveler(model.TravelerDB) (int32, error)
 	UpdateTraveler(model.TravelerDB) (int32, error)
 	DeleteTraveler(string) (int32, error)
+
 	GetManager(string) (*model.ManagerDB, error)
 	CreateManager(model.ManagerDB) (int32, error)
 	UpdateManager(model.ManagerDB) (int32, error)
 	DeleteManager(string) (int32, error)
+
+	GetProperty(string) (*model.Property, error)
+	CreateProperty(model.Property) (int32, error)
+	UpdateProperty(model.Property) (int32, error)
+	DeleteProperty(string) (int32, error)
 }
 
 // NewSupabaseServer creates a new instance of SupabaseServer with the provided repository.
@@ -236,6 +243,124 @@ func (s *SupabaseServer) DeleteManager(ctx context.Context, req *pb.ManagerID) (
 	status := &pb.Status{HttpStatus: res, HttpMessage: "Manager deleted successfully"}
 	log.Printf("DeleteManager(%s) Called ", req.GetVal())
 	return &pb.ManagerMutationResponse{Status: status}, nil
+}
+
+func (s *SupabaseServer) GetProperty(ctx context.Context, req *pb.PropertyID) (
+	*pb.GetPropertyResponse, error) {
+	property, err := s.repository.GetProperty(req.GetVal())
+	if err != nil {
+		return nil, err
+	}
+
+	if property == nil {
+		return &pb.GetPropertyResponse{
+				Status: &pb.Status{
+					HttpStatus:  404,
+					HttpMessage: "Property not found",
+				},
+			},
+			nil
+	}
+
+	fetched_property := &pb.Property{
+		Uuid:         &pb.PropertyID{Val: property.PropertyID.String()},
+		ManagerId:    int32(property.ManagerID),
+		Title:        property.Title,
+		Description:  property.Description,
+		Address:      property.Address,
+		Rate:         float32(property.Rate),
+		Amenities:    property.Amenties,
+		Availability: property.Availability,
+		Occupancy:    int32(property.Occupancy),
+		TPReference:  property.TPReference,
+		ImagesURL:    property.ImagesURL,
+		CreatedAt:    property.CreatedAt.Format(time.RFC3339),
+	}
+
+	log.Printf("GetProperty(%s) Called ", req.GetVal())
+	return &pb.GetPropertyResponse{
+		Status:     &pb.Status{HttpStatus: 200, HttpMessage: "Property retrieved successfully"},
+		Properties: []*pb.Property{fetched_property},
+	}, nil
+}
+
+func (s *SupabaseServer) CreateProperty(ctx context.Context, req *pb.Property) (
+	*pb.PropertyMutationResponse, error) {
+	temp := model.Property{}
+	temp.PropertyID = uuid.MustParse(req.GetUuid().GetVal())
+	temp.ManagerID = int(req.GetManagerId())
+	temp.Title = req.GetTitle()
+	temp.Description = req.GetDescription()
+	temp.Address = req.GetAddress()
+	temp.Rate = float64(req.GetRate())
+	temp.Amenties = req.GetAmenities()
+	temp.Availability = req.GetAvailability()
+	temp.Occupancy = int(req.GetOccupancy())
+	temp.TPReference = req.GetTPReference()
+	temp.ImagesURL = req.GetImagesURL()
+
+	res, err := s.repository.CreateProperty(temp)
+	if err != nil {
+		return nil, err
+	}
+	if res != 201 {
+		return nil, fmt.Errorf("failed to create property: %d", res)
+	}
+
+	status := &pb.Status{HttpStatus: res, HttpMessage: "Property created successfully"}
+	log.Printf("CreateProperty(%s) Called ", req.GetUuid().GetVal())
+	return &pb.PropertyMutationResponse{
+		Status: status,
+		PropertyId: &pb.PropertyID{
+			Val: temp.PropertyID.String(),
+		},
+	}, nil
+}
+
+func (s *SupabaseServer) UpdateProperty(ctx context.Context, req *pb.Property) (*pb.PropertyMutationResponse, error) {
+	temp := model.Property{}
+	temp.PropertyID = uuid.MustParse(req.GetUuid().GetVal())
+	temp.ManagerID = int(req.GetManagerId())
+	temp.Title = req.GetTitle()
+	temp.Description = req.GetDescription()
+	temp.Address = req.GetAddress()
+	temp.Rate = float64(req.GetRate())
+	temp.Amenties = req.GetAmenities()
+	temp.Availability = req.GetAvailability()
+	temp.Occupancy = int(req.GetOccupancy())
+	temp.TPReference = req.GetTPReference()
+	temp.ImagesURL = req.GetImagesURL()
+
+	res, err := s.repository.UpdateProperty(temp)
+	if err != nil {
+		return nil, err
+	}
+	if res != 200 {
+		return nil, fmt.Errorf("failed to update property: %d", res)
+	}
+
+	status := &pb.Status{HttpStatus: res, HttpMessage: "Property updated successfully"}
+	log.Printf("UpdateProperty(%s) Called ", req.GetUuid().GetVal())
+	return &pb.PropertyMutationResponse{
+		Status: status,
+		PropertyId: &pb.PropertyID{
+			Val: temp.PropertyID.String(),
+		},
+	}, nil
+}
+
+func (s *SupabaseServer) DeleteProperty(ctx context.Context, req *pb.PropertyID) (*pb.PropertyMutationResponse, error) {
+	res, err := s.repository.DeleteProperty(req.GetVal())
+	if err != nil {
+		return nil, err
+	}
+	if res != 200 {
+		return nil, fmt.Errorf("failed to delete property: %d", res)
+	}
+
+	status := &pb.Status{HttpStatus: res, HttpMessage: "Property deleted successfully"}
+	log.Printf("DeleteProperty(%s) Called ", req.GetVal())
+	return &pb.PropertyMutationResponse{Status: status}, nil
 }
 
 func main() {

@@ -8,6 +8,7 @@ import (
 
 	model "adventurers-inn.com/m/internal/model"
 	pb "adventurers-inn.com/m/internal/proto/supabase"
+	"github.com/google/uuid"
 )
 
 type fakeRepository struct {
@@ -16,8 +17,11 @@ type fakeRepository struct {
 	err            error
 	travelerStatus int32
 	managerStatus  int32
+	property       *model.Property
+	propertyStatus int32
 	gotTraveler    model.TravelerDB
 	gotManager     model.ManagerDB
+	gotProperty    model.Property
 	gotUUID        string
 }
 
@@ -50,6 +54,21 @@ func (f *fakeRepository) UpdateManager(manager model.ManagerDB) (int32, error) {
 func (f *fakeRepository) DeleteManager(uuid string) (int32, error) {
 	f.gotUUID = uuid
 	return f.managerStatus, f.err
+}
+func (f *fakeRepository) GetProperty(string) (*model.Property, error) {
+	return f.property, f.err
+}
+func (f *fakeRepository) CreateProperty(property model.Property) (int32, error) {
+	f.gotProperty = property
+	return f.propertyStatus, f.err
+}
+func (f *fakeRepository) UpdateProperty(property model.Property) (int32, error) {
+	f.gotProperty = property
+	return f.propertyStatus, f.err
+}
+func (f *fakeRepository) DeleteProperty(uuid string) (int32, error) {
+	f.gotUUID = uuid
+	return f.propertyStatus, f.err
 }
 
 func TestGetTravelerMapsRepositoryResult(t *testing.T) {
@@ -210,4 +229,126 @@ func TestManagerCRUD(t *testing.T) {
 	if _, err := server.DeleteManager(context.Background(), request.GetUuid()); err == nil {
 		t.Fatal("DeleteManager returned nil error for non-200 status")
 	}
+}
+
+func TestGetPropertyMapsRepositoryResult(t *testing.T) {
+	propertyID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
+	managerID := 1
+	createdAt := time.Date(2026, time.November, 7, 10, 20, 30, 0, time.UTC)
+	property := &model.Property{
+		PropertyID:   propertyID,
+		ManagerID:    int(managerID),
+		Title:        "The Prancing Pony",
+		Description:  "A comfortable room",
+		Address:      "1 Shire Lane",
+		Rate:         125.50,
+		Amenties:     []string{"Wi-Fi", "Breakfast"},
+		Availability: true,
+		Occupancy:    2,
+		TPReference:  "TP-1",
+		ImagesURL:    []string{"https://example.com/room.jpg"},
+		CreatedAt:    createdAt,
+	}
+	server := NewSupabaseServer(&fakeRepository{property: property})
+
+	got, err := server.GetProperty(context.Background(), &pb.PropertyID{Val: propertyID.String()})
+
+	if err != nil {
+		t.Fatalf("GetProperty returned error: %v", err)
+	}
+	if got.GetStatus().GetHttpStatus() != 200 || len(got.GetProperties()) != 1 {
+		t.Fatalf("GetProperty response = %v; want one successful property", got)
+	}
+	gotProperty := got.GetProperties()[0]
+	if gotProperty.GetUuid().GetVal() != propertyID.String() ||
+		gotProperty.GetManagerId() != int32(managerID) ||
+		gotProperty.GetTitle() != property.Title ||
+		gotProperty.GetDescription() != property.Description ||
+		gotProperty.GetAddress() != property.Address ||
+		gotProperty.GetRate() != float32(property.Rate) ||
+		gotProperty.GetAvailability() != property.Availability ||
+		gotProperty.GetOccupancy() != int32(property.Occupancy) ||
+		gotProperty.GetTPReference() != property.TPReference ||
+		gotProperty.GetCreatedAt() != createdAt.Format(time.RFC3339) {
+		t.Fatalf("GetProperty mapped property = %v", gotProperty)
+	}
+	if len(gotProperty.GetAmenities()) != len(property.Amenties) ||
+		len(gotProperty.GetImagesURL()) != len(property.ImagesURL) {
+		t.Fatalf("GetProperty mapped slices = amenities %v, images %v", gotProperty.GetAmenities(), gotProperty.GetImagesURL())
+	}
+}
+
+func TestPropertyMutationsBuildRecordAndValidateStatus(t *testing.T) {
+	propertyID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
+	managerID := 1
+	repository := &fakeRepository{propertyStatus: 201}
+	server := NewSupabaseServer(repository)
+	request := &pb.Property{
+		Uuid:         &pb.PropertyID{Val: propertyID.String()},
+		ManagerId:    int32(managerID),
+		Title:        "The Prancing Pony",
+		Description:  "A comfortable room",
+		Address:      "1 Shire Lane",
+		Rate:         125.5,
+		Amenities:    []string{"Wi-Fi"},
+		Availability: true,
+		Occupancy:    2,
+		TPReference:  "TP-1",
+		ImagesURL:    []string{"https://example.com/room.jpg"},
+	}
+
+	got, err := server.CreateProperty(context.Background(), request)
+	if err != nil || got.GetPropertyId().GetVal() != propertyID.String() ||
+		got.GetStatus().GetHttpStatus() != 201 {
+		t.Fatalf("CreateProperty = %v, %v", got, err)
+	}
+	if repository.gotProperty.PropertyID != propertyID ||
+		repository.gotProperty.ManagerID != managerID ||
+		repository.gotProperty.Title != request.Title ||
+		repository.gotProperty.Rate != float64(request.Rate) ||
+		repository.gotProperty.Occupancy != int(request.Occupancy) {
+		t.Fatalf("repository received %+v", repository.gotProperty)
+	}
+
+	repository.propertyStatus = 409
+	if _, err := server.CreateProperty(context.Background(), request); err == nil {
+		t.Fatal("CreateProperty returned nil error for non-201 status")
+	}
+
+	repository.propertyStatus = 200
+	got, err = server.UpdateProperty(context.Background(), request)
+	if err != nil || got.GetPropertyId().GetVal() != propertyID.String() ||
+		got.GetStatus().GetHttpStatus() != 200 {
+		t.Fatalf("UpdateProperty = %v, %v", got, err)
+	}
+	got, err = server.DeleteProperty(context.Background(), &pb.PropertyID{Val: propertyID.String()})
+	if err != nil || got.GetStatus().GetHttpStatus() != 200 || repository.gotUUID != propertyID.String() {
+		t.Fatalf("DeleteProperty = %v, %v; uuid=%q", got, err, repository.gotUUID)
+	}
+
+	repository.propertyStatus = 500
+	if _, err := server.UpdateProperty(context.Background(), request); err == nil {
+		t.Fatal("UpdateProperty returned nil error for non-200 status")
+	}
+	if _, err := server.DeleteProperty(context.Background(), &pb.PropertyID{Val: propertyID.String()}); err == nil {
+		t.Fatal("DeleteProperty returned nil error for non-200 status")
+	}
+}
+
+func TestGetPropertyReturnsNotFoundAndPropagatesErrors(t *testing.T) {
+	server := NewSupabaseServer(&fakeRepository{})
+	got, err := server.GetProperty(context.Background(), &pb.PropertyID{Val: "missing"})
+	if err != nil || got.GetStatus().GetHttpStatus() != 404 || len(got.GetProperties()) != 0 {
+		t.Fatalf("missing property = %v, %v; want a 404 response", got, err)
+	}
+
+	repositoryError := errors.New("database unavailable")
+	server = NewSupabaseServer(&fakeRepository{err: repositoryError})
+	if _, err := server.GetProperty(context.Background(), &pb.PropertyID{Val: propertyIDForTest()}); !errors.Is(err, repositoryError) {
+		t.Fatalf("GetProperty error = %v; want %v", err, repositoryError)
+	}
+}
+
+func propertyIDForTest() string {
+	return "11111111-1111-1111-1111-111111111111"
 }

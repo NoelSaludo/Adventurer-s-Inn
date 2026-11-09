@@ -27,6 +27,10 @@ const (
 	SupabaseService_CreateManager_FullMethodName  = "/SupabaseService/CreateManager"
 	SupabaseService_UpdateManager_FullMethodName  = "/SupabaseService/UpdateManager"
 	SupabaseService_DeleteManager_FullMethodName  = "/SupabaseService/DeleteManager"
+	SupabaseService_GetProperty_FullMethodName    = "/SupabaseService/GetProperty"
+	SupabaseService_CreateProperty_FullMethodName = "/SupabaseService/CreateProperty"
+	SupabaseService_UpdateProperty_FullMethodName = "/SupabaseService/UpdateProperty"
+	SupabaseService_DeleteProperty_FullMethodName = "/SupabaseService/DeleteProperty"
 )
 
 // SupabaseServiceClient is the client API for SupabaseService service.
@@ -41,6 +45,10 @@ type SupabaseServiceClient interface {
 	CreateManager(ctx context.Context, in *Manager, opts ...grpc.CallOption) (*ManagerMutationResponse, error)
 	UpdateManager(ctx context.Context, in *Manager, opts ...grpc.CallOption) (*ManagerMutationResponse, error)
 	DeleteManager(ctx context.Context, in *ManagerID, opts ...grpc.CallOption) (*ManagerMutationResponse, error)
+	GetProperty(ctx context.Context, in *PropertyID, opts ...grpc.CallOption) (*GetPropertyResponse, error)
+	CreateProperty(ctx context.Context, in *Property, opts ...grpc.CallOption) (*PropertyMutationResponse, error)
+	UpdateProperty(ctx context.Context, in *Property, opts ...grpc.CallOption) (*PropertyMutationResponse, error)
+	DeleteProperty(ctx context.Context, in *PropertyID, opts ...grpc.CallOption) (*PropertyMutationResponse, error)
 }
 
 type supabaseServiceClient struct {
@@ -131,6 +139,46 @@ func (c *supabaseServiceClient) DeleteManager(ctx context.Context, in *ManagerID
 	return out, nil
 }
 
+func (c *supabaseServiceClient) GetProperty(ctx context.Context, in *PropertyID, opts ...grpc.CallOption) (*GetPropertyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPropertyResponse)
+	err := c.cc.Invoke(ctx, SupabaseService_GetProperty_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *supabaseServiceClient) CreateProperty(ctx context.Context, in *Property, opts ...grpc.CallOption) (*PropertyMutationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PropertyMutationResponse)
+	err := c.cc.Invoke(ctx, SupabaseService_CreateProperty_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *supabaseServiceClient) UpdateProperty(ctx context.Context, in *Property, opts ...grpc.CallOption) (*PropertyMutationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PropertyMutationResponse)
+	err := c.cc.Invoke(ctx, SupabaseService_UpdateProperty_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *supabaseServiceClient) DeleteProperty(ctx context.Context, in *PropertyID, opts ...grpc.CallOption) (*PropertyMutationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PropertyMutationResponse)
+	err := c.cc.Invoke(ctx, SupabaseService_DeleteProperty_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SupabaseServiceServer is the server API for SupabaseService service.
 // All implementations must embed UnimplementedSupabaseServiceServer
 // for forward compatibility.
@@ -143,6 +191,10 @@ type SupabaseServiceServer interface {
 	CreateManager(context.Context, *Manager) (*ManagerMutationResponse, error)
 	UpdateManager(context.Context, *Manager) (*ManagerMutationResponse, error)
 	DeleteManager(context.Context, *ManagerID) (*ManagerMutationResponse, error)
+	GetProperty(context.Context, *PropertyID) (*GetPropertyResponse, error)
+	CreateProperty(context.Context, *Property) (*PropertyMutationResponse, error)
+	UpdateProperty(context.Context, *Property) (*PropertyMutationResponse, error)
+	DeleteProperty(context.Context, *PropertyID) (*PropertyMutationResponse, error)
 	mustEmbedUnimplementedSupabaseServiceServer()
 }
 
@@ -176,6 +228,18 @@ func (UnimplementedSupabaseServiceServer) UpdateManager(context.Context, *Manage
 }
 func (UnimplementedSupabaseServiceServer) DeleteManager(context.Context, *ManagerID) (*ManagerMutationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteManager not implemented")
+}
+func (UnimplementedSupabaseServiceServer) GetProperty(context.Context, *PropertyID) (*GetPropertyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetProperty not implemented")
+}
+func (UnimplementedSupabaseServiceServer) CreateProperty(context.Context, *Property) (*PropertyMutationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateProperty not implemented")
+}
+func (UnimplementedSupabaseServiceServer) UpdateProperty(context.Context, *Property) (*PropertyMutationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateProperty not implemented")
+}
+func (UnimplementedSupabaseServiceServer) DeleteProperty(context.Context, *PropertyID) (*PropertyMutationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteProperty not implemented")
 }
 func (UnimplementedSupabaseServiceServer) mustEmbedUnimplementedSupabaseServiceServer() {}
 func (UnimplementedSupabaseServiceServer) testEmbeddedByValue()                         {}
@@ -342,6 +406,78 @@ func _SupabaseService_DeleteManager_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SupabaseService_GetProperty_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PropertyID)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SupabaseServiceServer).GetProperty(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SupabaseService_GetProperty_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SupabaseServiceServer).GetProperty(ctx, req.(*PropertyID))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SupabaseService_CreateProperty_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Property)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SupabaseServiceServer).CreateProperty(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SupabaseService_CreateProperty_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SupabaseServiceServer).CreateProperty(ctx, req.(*Property))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SupabaseService_UpdateProperty_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Property)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SupabaseServiceServer).UpdateProperty(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SupabaseService_UpdateProperty_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SupabaseServiceServer).UpdateProperty(ctx, req.(*Property))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SupabaseService_DeleteProperty_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PropertyID)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SupabaseServiceServer).DeleteProperty(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SupabaseService_DeleteProperty_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SupabaseServiceServer).DeleteProperty(ctx, req.(*PropertyID))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // SupabaseService_ServiceDesc is the grpc.ServiceDesc for SupabaseService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -380,6 +516,22 @@ var SupabaseService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteManager",
 			Handler:    _SupabaseService_DeleteManager_Handler,
+		},
+		{
+			MethodName: "GetProperty",
+			Handler:    _SupabaseService_GetProperty_Handler,
+		},
+		{
+			MethodName: "CreateProperty",
+			Handler:    _SupabaseService_CreateProperty_Handler,
+		},
+		{
+			MethodName: "UpdateProperty",
+			Handler:    _SupabaseService_UpdateProperty_Handler,
+		},
+		{
+			MethodName: "DeleteProperty",
+			Handler:    _SupabaseService_DeleteProperty_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
