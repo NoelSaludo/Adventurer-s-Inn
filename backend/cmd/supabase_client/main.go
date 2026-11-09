@@ -50,6 +50,11 @@ type travelerRepository interface {
 	CreateProperty(model.Property) (int32, error)
 	UpdateProperty(model.Property) (int32, error)
 	DeleteProperty(string) (int32, error)
+
+	GetRentedProperty(string) (*model.RentedPropertyDB, error)
+	CreateRentedProperty(model.RentedPropertyDB) (int32, error)
+	UpdateRentedProperty(model.RentedPropertyDB) (int32, error)
+	DeleteRentedProperty(string) (int32, error)
 }
 
 // NewSupabaseServer creates a new instance of SupabaseServer with the provided repository.
@@ -367,6 +372,109 @@ func (s *SupabaseServer) DeleteProperty(ctx context.Context, req *pb.PropertyID)
 	status := &pb.Status{HttpStatus: res, HttpMessage: "Property deleted successfully"}
 	log.Printf("DeleteProperty(%s) Called ", req.GetVal())
 	return &pb.PropertyMutationResponse{Status: status}, nil
+}
+
+func (s *SupabaseServer) GetRentedProperty(ctx context.Context, req *pb.RentedPropID) (
+	*pb.GetRentedPropResponse, error) {
+	rentedProperty, err := s.repository.GetRentedProperty(req.GetVal())
+	if err != nil {
+		return nil, err
+	}
+	if rentedProperty == nil {
+		return nil, fmt.Errorf("rented property not found")
+	}
+
+	return &pb.GetRentedPropResponse{
+		Status: &pb.Status{HttpStatus: 200, HttpMessage: "Rented property retrieved successfully"},
+		RentedProps: []*pb.RentedProp{
+			{
+				Uuid: &pb.RentedPropID{
+					Val: rentedProperty.RentId.String(),
+				},
+				PropertyID: int32(rentedProperty.PropertyId),
+				TravelerID: int32(rentedProperty.TravelerId),
+				RentedAt:   rentedProperty.RentedAt.Format(time.RFC3339),
+				CheckInAt:  rentedProperty.CheckinAt.Format(time.RFC3339),
+				CheckOutAt: rentedProperty.CheckoutAt.Format(time.RFC3339),
+				CreatedAt:  rentedProperty.CreatedAt.Format(time.RFC3339),
+			}},
+	}, nil
+}
+
+func (s *SupabaseServer) CreateRentedProperty(ctx context.Context, req *pb.RentedProp) (
+	*pb.RentedPropMutationResponse, error) {
+	temp := model.RentedPropertyDB{
+		RentId:     uuid.MustParse(req.GetUuid().GetVal()),
+		PropertyId: int(req.GetPropertyID()),
+		TravelerId: int(req.GetTravelerID()),
+		RentedAt:   time.Now(),
+		CheckinAt:  time.Now(),
+		CheckoutAt: time.Now().Add(24 * time.Hour),
+		CreatedAt:  time.Now(),
+	}
+
+	res, err := s.repository.CreateRentedProperty(temp)
+	if err != nil {
+		return nil, err
+	}
+	if res != 201 {
+		return nil, fmt.Errorf("failed to create rented property: %d", res)
+	}
+
+	status := &pb.Status{HttpStatus: res, HttpMessage: "Rented property created successfully"}
+	log.Printf("CreateRentedProperty(%s) Called ", req.GetUuid().GetVal())
+	return &pb.RentedPropMutationResponse{
+		Status: status,
+		RentedPropID: &pb.RentedPropID{
+			Val: temp.RentId.String(),
+		},
+	}, nil
+}
+
+func (s *SupabaseServer) UpdateRentedProperty(ctx context.Context, req *pb.RentedProp) (
+	*pb.RentedPropMutationResponse, error) {
+	temp := model.RentedPropertyDB{
+		RentId:     uuid.MustParse(req.GetUuid().GetVal()),
+		PropertyId: int(req.GetPropertyID()),
+		TravelerId: int(req.GetTravelerID()),
+		RentedAt:   time.Now(),
+		CheckinAt:  time.Now(),
+		CheckoutAt: time.Now().Add(24 * time.Hour),
+		CreatedAt:  time.Now(),
+	}
+
+	res, err := s.repository.UpdateRentedProperty(temp)
+	if err != nil {
+		return nil, err
+	}
+	if res != 200 {
+		return nil, fmt.Errorf("failed to update rented property: %d", res)
+	}
+
+	status := &pb.Status{HttpStatus: res, HttpMessage: "Rented property updated successfully"}
+	log.Printf("UpdateRentedProperty(%s) Called ", req.GetUuid().GetVal())
+	return &pb.RentedPropMutationResponse{
+		Status: status,
+		RentedPropID: &pb.RentedPropID{
+			Val: temp.RentId.String(),
+		},
+	}, nil
+}
+
+func (s *SupabaseServer) DeleteRentedProperty(ctx context.Context, req *pb.RentedPropID) (*pb.RentedPropMutationResponse, error) {
+	res, err := s.repository.DeleteRentedProperty(req.GetVal())
+	if err != nil {
+		return nil, err
+	}
+	if res != 200 {
+		return nil, fmt.Errorf("failed to delete rented property: %d", res)
+	}
+
+	status := &pb.Status{HttpStatus: res, HttpMessage: "Rented property deleted successfully"}
+	log.Printf("DeleteRentedProperty(%s) Called ", req.GetVal())
+	return &pb.RentedPropMutationResponse{
+		Status: status,
+	}, nil
 }
 
 func main() {

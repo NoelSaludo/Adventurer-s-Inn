@@ -19,18 +19,22 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	SupabaseService_GetTraveler_FullMethodName    = "/SupabaseService/GetTraveler"
-	SupabaseService_CreateTraveler_FullMethodName = "/SupabaseService/CreateTraveler"
-	SupabaseService_UpdateTraveler_FullMethodName = "/SupabaseService/UpdateTraveler"
-	SupabaseService_DeleteTraveler_FullMethodName = "/SupabaseService/DeleteTraveler"
-	SupabaseService_GetManager_FullMethodName     = "/SupabaseService/GetManager"
-	SupabaseService_CreateManager_FullMethodName  = "/SupabaseService/CreateManager"
-	SupabaseService_UpdateManager_FullMethodName  = "/SupabaseService/UpdateManager"
-	SupabaseService_DeleteManager_FullMethodName  = "/SupabaseService/DeleteManager"
-	SupabaseService_GetProperty_FullMethodName    = "/SupabaseService/GetProperty"
-	SupabaseService_CreateProperty_FullMethodName = "/SupabaseService/CreateProperty"
-	SupabaseService_UpdateProperty_FullMethodName = "/SupabaseService/UpdateProperty"
-	SupabaseService_DeleteProperty_FullMethodName = "/SupabaseService/DeleteProperty"
+	SupabaseService_GetTraveler_FullMethodName      = "/SupabaseService/GetTraveler"
+	SupabaseService_CreateTraveler_FullMethodName   = "/SupabaseService/CreateTraveler"
+	SupabaseService_UpdateTraveler_FullMethodName   = "/SupabaseService/UpdateTraveler"
+	SupabaseService_DeleteTraveler_FullMethodName   = "/SupabaseService/DeleteTraveler"
+	SupabaseService_GetManager_FullMethodName       = "/SupabaseService/GetManager"
+	SupabaseService_CreateManager_FullMethodName    = "/SupabaseService/CreateManager"
+	SupabaseService_UpdateManager_FullMethodName    = "/SupabaseService/UpdateManager"
+	SupabaseService_DeleteManager_FullMethodName    = "/SupabaseService/DeleteManager"
+	SupabaseService_GetProperty_FullMethodName      = "/SupabaseService/GetProperty"
+	SupabaseService_CreateProperty_FullMethodName   = "/SupabaseService/CreateProperty"
+	SupabaseService_UpdateProperty_FullMethodName   = "/SupabaseService/UpdateProperty"
+	SupabaseService_DeleteProperty_FullMethodName   = "/SupabaseService/DeleteProperty"
+	SupabaseService_GetRentedProp_FullMethodName    = "/SupabaseService/GetRentedProp"
+	SupabaseService_CreateRentedProp_FullMethodName = "/SupabaseService/CreateRentedProp"
+	SupabaseService_UpdateRentedProp_FullMethodName = "/SupabaseService/UpdateRentedProp"
+	SupabaseService_DeleteRentedProp_FullMethodName = "/SupabaseService/DeleteRentedProp"
 )
 
 // SupabaseServiceClient is the client API for SupabaseService service.
@@ -49,6 +53,10 @@ type SupabaseServiceClient interface {
 	CreateProperty(ctx context.Context, in *Property, opts ...grpc.CallOption) (*PropertyMutationResponse, error)
 	UpdateProperty(ctx context.Context, in *Property, opts ...grpc.CallOption) (*PropertyMutationResponse, error)
 	DeleteProperty(ctx context.Context, in *PropertyID, opts ...grpc.CallOption) (*PropertyMutationResponse, error)
+	GetRentedProp(ctx context.Context, in *RentedPropID, opts ...grpc.CallOption) (*GetRentedPropResponse, error)
+	CreateRentedProp(ctx context.Context, in *RentedProp, opts ...grpc.CallOption) (*RentedPropMutationResponse, error)
+	UpdateRentedProp(ctx context.Context, in *RentedProp, opts ...grpc.CallOption) (*RentedPropMutationResponse, error)
+	DeleteRentedProp(ctx context.Context, in *RentedPropID, opts ...grpc.CallOption) (*RentedPropMutationResponse, error)
 }
 
 type supabaseServiceClient struct {
@@ -179,6 +187,46 @@ func (c *supabaseServiceClient) DeleteProperty(ctx context.Context, in *Property
 	return out, nil
 }
 
+func (c *supabaseServiceClient) GetRentedProp(ctx context.Context, in *RentedPropID, opts ...grpc.CallOption) (*GetRentedPropResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetRentedPropResponse)
+	err := c.cc.Invoke(ctx, SupabaseService_GetRentedProp_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *supabaseServiceClient) CreateRentedProp(ctx context.Context, in *RentedProp, opts ...grpc.CallOption) (*RentedPropMutationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RentedPropMutationResponse)
+	err := c.cc.Invoke(ctx, SupabaseService_CreateRentedProp_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *supabaseServiceClient) UpdateRentedProp(ctx context.Context, in *RentedProp, opts ...grpc.CallOption) (*RentedPropMutationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RentedPropMutationResponse)
+	err := c.cc.Invoke(ctx, SupabaseService_UpdateRentedProp_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *supabaseServiceClient) DeleteRentedProp(ctx context.Context, in *RentedPropID, opts ...grpc.CallOption) (*RentedPropMutationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RentedPropMutationResponse)
+	err := c.cc.Invoke(ctx, SupabaseService_DeleteRentedProp_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SupabaseServiceServer is the server API for SupabaseService service.
 // All implementations must embed UnimplementedSupabaseServiceServer
 // for forward compatibility.
@@ -195,6 +243,10 @@ type SupabaseServiceServer interface {
 	CreateProperty(context.Context, *Property) (*PropertyMutationResponse, error)
 	UpdateProperty(context.Context, *Property) (*PropertyMutationResponse, error)
 	DeleteProperty(context.Context, *PropertyID) (*PropertyMutationResponse, error)
+	GetRentedProp(context.Context, *RentedPropID) (*GetRentedPropResponse, error)
+	CreateRentedProp(context.Context, *RentedProp) (*RentedPropMutationResponse, error)
+	UpdateRentedProp(context.Context, *RentedProp) (*RentedPropMutationResponse, error)
+	DeleteRentedProp(context.Context, *RentedPropID) (*RentedPropMutationResponse, error)
 	mustEmbedUnimplementedSupabaseServiceServer()
 }
 
@@ -240,6 +292,18 @@ func (UnimplementedSupabaseServiceServer) UpdateProperty(context.Context, *Prope
 }
 func (UnimplementedSupabaseServiceServer) DeleteProperty(context.Context, *PropertyID) (*PropertyMutationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteProperty not implemented")
+}
+func (UnimplementedSupabaseServiceServer) GetRentedProp(context.Context, *RentedPropID) (*GetRentedPropResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetRentedProp not implemented")
+}
+func (UnimplementedSupabaseServiceServer) CreateRentedProp(context.Context, *RentedProp) (*RentedPropMutationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateRentedProp not implemented")
+}
+func (UnimplementedSupabaseServiceServer) UpdateRentedProp(context.Context, *RentedProp) (*RentedPropMutationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateRentedProp not implemented")
+}
+func (UnimplementedSupabaseServiceServer) DeleteRentedProp(context.Context, *RentedPropID) (*RentedPropMutationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteRentedProp not implemented")
 }
 func (UnimplementedSupabaseServiceServer) mustEmbedUnimplementedSupabaseServiceServer() {}
 func (UnimplementedSupabaseServiceServer) testEmbeddedByValue()                         {}
@@ -478,6 +542,78 @@ func _SupabaseService_DeleteProperty_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SupabaseService_GetRentedProp_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RentedPropID)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SupabaseServiceServer).GetRentedProp(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SupabaseService_GetRentedProp_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SupabaseServiceServer).GetRentedProp(ctx, req.(*RentedPropID))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SupabaseService_CreateRentedProp_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RentedProp)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SupabaseServiceServer).CreateRentedProp(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SupabaseService_CreateRentedProp_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SupabaseServiceServer).CreateRentedProp(ctx, req.(*RentedProp))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SupabaseService_UpdateRentedProp_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RentedProp)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SupabaseServiceServer).UpdateRentedProp(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SupabaseService_UpdateRentedProp_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SupabaseServiceServer).UpdateRentedProp(ctx, req.(*RentedProp))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SupabaseService_DeleteRentedProp_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RentedPropID)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SupabaseServiceServer).DeleteRentedProp(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SupabaseService_DeleteRentedProp_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SupabaseServiceServer).DeleteRentedProp(ctx, req.(*RentedPropID))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // SupabaseService_ServiceDesc is the grpc.ServiceDesc for SupabaseService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -532,6 +668,22 @@ var SupabaseService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteProperty",
 			Handler:    _SupabaseService_DeleteProperty_Handler,
+		},
+		{
+			MethodName: "GetRentedProp",
+			Handler:    _SupabaseService_GetRentedProp_Handler,
+		},
+		{
+			MethodName: "CreateRentedProp",
+			Handler:    _SupabaseService_CreateRentedProp_Handler,
+		},
+		{
+			MethodName: "UpdateRentedProp",
+			Handler:    _SupabaseService_UpdateRentedProp_Handler,
+		},
+		{
+			MethodName: "DeleteRentedProp",
+			Handler:    _SupabaseService_DeleteRentedProp_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

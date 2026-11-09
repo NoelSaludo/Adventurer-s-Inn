@@ -128,4 +128,40 @@ func (r *supabaseRepository) DeleteProperty(uuid string) (int32, error) {
 	return 200, nil
 }
 
+func (r *supabaseRepository) GetRentedProperty(uuid string) (*model.RentedPropertyDB, error) {
+	rentedProperties := []*model.RentedPropertyDB{}
+	_, err := r.client.From("rented_properties").Select("*", "missing", false).Eq("rent_id", uuid).ExecuteTo(&rentedProperties)
+	if err != nil {
+		return nil, err
+	}
+	if len(rentedProperties) == 0 {
+		return nil, nil
+	}
+	return rentedProperties[0], nil
+}
+
+func (r *supabaseRepository) CreateRentedProperty(rentedProperty model.RentedPropertyDB) (int32, error) {
+	_, _, err := r.client.From("rented_properties").Insert(rentedProperty, false, "missing", "ignore", "never").Execute()
+	if err != nil {
+		return 0, err
+	}
+	return 201, nil
+}
+
+func (r *supabaseRepository) UpdateRentedProperty(rentedProperty model.RentedPropertyDB) (int32, error) {
+	_, _, err := r.client.From("rented_properties").Update(rentedProperty, "", "").Execute()
+	if err != nil {
+		return 0, err
+	}
+	return 200, nil
+}
+
+func (r *supabaseRepository) DeleteRentedProperty(uuid string) (int32, error) {
+	_, _, err := r.client.From("rented_properties").Delete("", "ignore").Eq("rent_id", uuid).Execute()
+	if err != nil {
+		return 0, err
+	}
+	return 200, nil
+}
+
 var _ travelerRepository = (*supabaseRepository)(nil)
