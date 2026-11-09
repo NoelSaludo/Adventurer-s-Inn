@@ -72,17 +72,18 @@ func (f *fakeRepository) DeleteProperty(uuid string) (int32, error) {
 }
 
 func TestGetTravelerMapsRepositoryResult(t *testing.T) {
+	travelerID := uuid.New()
 	createdAt := time.Date(2026, time.November, 7, 10, 20, 30, 0, time.UTC)
 	traveler := &model.TravelerDB{}
-	traveler.SetUUID("traveler-1")
-	traveler.SetFirstName("Ada")
-	traveler.SetLastName("Lovelace")
-	traveler.SetPhysicalAddress("1 Analytical Engine Way")
-	traveler.SetPhoneNumber("555-0100")
-	traveler.SetCreatedAt(createdAt)
+	traveler.Uuid = travelerID
+	traveler.FirstName = "Ada"
+	traveler.LastName = "Lovelace"
+	traveler.PhysicalAddress = "1 Analytical Engine Way"
+	traveler.PhoneNumber = "555-0100"
+	traveler.CreatedAt = createdAt
 	server := NewSupabaseServer(&fakeRepository{traveler: traveler})
 
-	got, err := server.GetTraveler(context.Background(), &pb.TravelerID{Val: "traveler-1"})
+	got, err := server.GetTraveler(context.Background(), &pb.TravelerID{Val: travelerID.String()})
 
 	if err != nil {
 		t.Fatalf("GetTraveler returned error: %v", err)
@@ -90,7 +91,7 @@ func TestGetTravelerMapsRepositoryResult(t *testing.T) {
 	want := &pb.GetTravelerResponse{
 		Status: &pb.Status{HttpStatus: 200, HttpMessage: "Traveler retrieved successfully"},
 		Traveler: &pb.Traveler{
-			Uuid:            &pb.TravelerID{Val: "traveler-1"},
+			Uuid:            &pb.TravelerID{Val: travelerID.String()},
 			FirstName:       "Ada",
 			LastName:        "Lovelace",
 			PhysicalAddress: "1 Analytical Engine Way",
@@ -124,8 +125,8 @@ func TestGetMethodsPropagateRepositoryErrors(t *testing.T) {
 	repositoryError := errors.New("database unavailable")
 	server := NewSupabaseServer(&fakeRepository{err: repositoryError})
 
-	_, travelerErr := server.GetTraveler(context.Background(), &pb.TravelerID{Val: "id"})
-	_, managerErr := server.GetManager(context.Background(), &pb.ManagerID{Val: "id"})
+	_, travelerErr := server.GetTraveler(context.Background(), &pb.TravelerID{Val: uuid.New().String()})
+	_, managerErr := server.GetManager(context.Background(), &pb.ManagerID{Val: uuid.New().String()})
 
 	if !errors.Is(travelerErr, repositoryError) || !errors.Is(managerErr, repositoryError) {
 		t.Fatalf("errors = traveler %v, manager %v; want %v", travelerErr, managerErr, repositoryError)
@@ -133,10 +134,11 @@ func TestGetMethodsPropagateRepositoryErrors(t *testing.T) {
 }
 
 func TestCreateTravelerBuildsRecordAndValidatesStatus(t *testing.T) {
+	travelerID := uuid.New()
 	repository := &fakeRepository{travelerStatus: 201}
 	server := NewSupabaseServer(repository)
 	request := &pb.Traveler{
-		Uuid:            &pb.TravelerID{Val: "traveler-1"},
+		Uuid:            &pb.TravelerID{Val: travelerID.String()},
 		FirstName:       "Ada",
 		LastName:        "Lovelace",
 		PhysicalAddress: "address",
@@ -145,13 +147,13 @@ func TestCreateTravelerBuildsRecordAndValidatesStatus(t *testing.T) {
 
 	got, err := server.CreateTraveler(context.Background(), request)
 
-	if err != nil || got.GetUuid().GetVal() != "traveler-1" ||
+	if err != nil || got.GetUuid().GetVal() != travelerID.String() ||
 		got.GetStatus().GetHttpStatus() != 201 {
-		t.Fatalf("CreateTraveler = %v, %v; want traveler-1, nil", got, err)
+		t.Fatalf("CreateTraveler = %v, %v; want %s, nil", got, err, travelerID)
 	}
-	if repository.gotTraveler.GetUUID() != "traveler-1" || repository.gotTraveler.GetFirstName() != "Ada" ||
-		repository.gotTraveler.GetLastName() != "Lovelace" || repository.gotTraveler.GetPhysicalAddress() != "address" ||
-		repository.gotTraveler.GetPhoneNumber() != "phone" {
+	if repository.gotTraveler.Uuid != travelerID || repository.gotTraveler.FirstName != "Ada" ||
+		repository.gotTraveler.LastName != "Lovelace" || repository.gotTraveler.PhysicalAddress != "address" ||
+		repository.gotTraveler.PhoneNumber != "phone" {
 		t.Fatalf("repository received %+v", repository.gotTraveler)
 	}
 
@@ -162,18 +164,19 @@ func TestCreateTravelerBuildsRecordAndValidatesStatus(t *testing.T) {
 }
 
 func TestUpdateAndDeleteTravelerValidateStatusAndReturnValues(t *testing.T) {
+	travelerID := uuid.New()
 	repository := &fakeRepository{travelerStatus: 200}
 	server := NewSupabaseServer(repository)
-	request := &pb.Traveler{Uuid: &pb.TravelerID{Val: "traveler-1"}, FirstName: "Grace"}
+	request := &pb.Traveler{Uuid: &pb.TravelerID{Val: travelerID.String()}, FirstName: "Grace"}
 
 	got, err := server.UpdateTraveler(context.Background(), request)
-	if err != nil || got.GetUuid().GetVal() != "traveler-1" ||
+	if err != nil || got.GetUuid().GetVal() != travelerID.String() ||
 		got.GetStatus().GetHttpStatus() != 200 {
 		t.Fatalf("UpdateTraveler = %v, %v; want a successful mutation response", got, err)
 	}
 
-	got, err = server.DeleteTraveler(context.Background(), &pb.TravelerID{Val: "traveler-1"})
-	if err != nil || got.GetStatus().GetHttpStatus() != 200 || repository.gotUUID != "traveler-1" {
+	got, err = server.DeleteTraveler(context.Background(), &pb.TravelerID{Val: travelerID.String()})
+	if err != nil || got.GetStatus().GetHttpStatus() != 200 || repository.gotUUID != travelerID.String() {
 		t.Fatalf("DeleteTraveler = %v, %v; uuid=%q", got, err, repository.gotUUID)
 	}
 
@@ -181,37 +184,38 @@ func TestUpdateAndDeleteTravelerValidateStatusAndReturnValues(t *testing.T) {
 	if _, err := server.UpdateTraveler(context.Background(), request); err == nil {
 		t.Fatal("UpdateTraveler returned nil error for non-200 status")
 	}
-	if _, err := server.DeleteTraveler(context.Background(), &pb.TravelerID{Val: "traveler-1"}); err == nil {
+	if _, err := server.DeleteTraveler(context.Background(), &pb.TravelerID{Val: travelerID.String()}); err == nil {
 		t.Fatal("DeleteTraveler returned nil error for non-200 status")
 	}
 }
 
 func TestManagerCRUD(t *testing.T) {
+	managerID := uuid.New()
 	manager := &model.ManagerDB{}
-	manager.SetUUID("manager-1")
-	manager.SetFirstName("Jo")
-	manager.SetLastName("Smith")
+	manager.Uuid = managerID
+	manager.FirstName = "John"
+	manager.LastName = "Smith"
 	repository := &fakeRepository{
 		managerStatus: 201,
 		manager:       manager,
 	}
 	server := NewSupabaseServer(repository)
-	request := &pb.Manager{Uuid: &pb.ManagerID{Val: "manager-1"}, FirstName: "Jo", LastName: "Smith"}
+	request := &pb.Manager{Uuid: &pb.ManagerID{Val: managerID.String()}, FirstName: "Jo", LastName: "Smith"}
 
 	got, err := server.GetManager(context.Background(), request.GetUuid())
-	if err != nil || got.GetManager().GetUuid().GetVal() != "manager-1" ||
+	if err != nil || got.GetManager().GetUuid().GetVal() != managerID.String() ||
 		got.GetStatus().GetHttpStatus() != 200 {
 		t.Fatalf("GetManager = %v, %v", got, err)
 	}
 	id, err := server.CreateManager(context.Background(), request)
-	if err != nil || id.GetUuid().GetVal() != "manager-1" ||
+	if err != nil || id.GetUuid().GetVal() != managerID.String() ||
 		id.GetStatus().GetHttpStatus() != 201 {
 		t.Fatalf("CreateManager = %v, %v", id, err)
 	}
 
 	repository.managerStatus = 200
 	id, err = server.UpdateManager(context.Background(), request)
-	if err != nil || id.GetUuid().GetVal() != "manager-1" ||
+	if err != nil || id.GetUuid().GetVal() != managerID.String() ||
 		id.GetStatus().GetHttpStatus() != 200 {
 		t.Fatalf("UpdateManager = %v, %v", id, err)
 	}
@@ -232,11 +236,12 @@ func TestManagerCRUD(t *testing.T) {
 }
 
 func TestGetPropertyMapsRepositoryResult(t *testing.T) {
-	propertyID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
+	collectionID := uuid.New()
 	managerID := 1
 	createdAt := time.Date(2026, time.November, 7, 10, 20, 30, 0, time.UTC)
 	property := &model.Property{
-		PropertyID:   propertyID,
+		ID:           1,
+		PropertyID:   collectionID,
 		ManagerID:    int(managerID),
 		Title:        "The Prancing Pony",
 		Description:  "A comfortable room",
@@ -251,7 +256,7 @@ func TestGetPropertyMapsRepositoryResult(t *testing.T) {
 	}
 	server := NewSupabaseServer(&fakeRepository{property: property})
 
-	got, err := server.GetProperty(context.Background(), &pb.PropertyID{Val: propertyID.String()})
+	got, err := server.GetProperty(context.Background(), &pb.PropertyID{Val: collectionID.String()})
 
 	if err != nil {
 		t.Fatalf("GetProperty returned error: %v", err)
@@ -260,7 +265,7 @@ func TestGetPropertyMapsRepositoryResult(t *testing.T) {
 		t.Fatalf("GetProperty response = %v; want one successful property", got)
 	}
 	gotProperty := got.GetProperties()[0]
-	if gotProperty.GetUuid().GetVal() != propertyID.String() ||
+	if gotProperty.GetUuid().GetVal() != collectionID.String() ||
 		gotProperty.GetManagerId() != int32(managerID) ||
 		gotProperty.GetTitle() != property.Title ||
 		gotProperty.GetDescription() != property.Description ||
@@ -279,12 +284,12 @@ func TestGetPropertyMapsRepositoryResult(t *testing.T) {
 }
 
 func TestPropertyMutationsBuildRecordAndValidateStatus(t *testing.T) {
-	propertyID := uuid.MustParse("11111111-1111-1111-1111-111111111111")
+	collectionID := uuid.New()
 	managerID := 1
 	repository := &fakeRepository{propertyStatus: 201}
 	server := NewSupabaseServer(repository)
 	request := &pb.Property{
-		Uuid:         &pb.PropertyID{Val: propertyID.String()},
+		Uuid:         &pb.PropertyID{Val: collectionID.String()},
 		ManagerId:    int32(managerID),
 		Title:        "The Prancing Pony",
 		Description:  "A comfortable room",
@@ -298,11 +303,11 @@ func TestPropertyMutationsBuildRecordAndValidateStatus(t *testing.T) {
 	}
 
 	got, err := server.CreateProperty(context.Background(), request)
-	if err != nil || got.GetPropertyId().GetVal() != propertyID.String() ||
+	if err != nil || got.GetPropertyId().GetVal() != collectionID.String() ||
 		got.GetStatus().GetHttpStatus() != 201 {
 		t.Fatalf("CreateProperty = %v, %v", got, err)
 	}
-	if repository.gotProperty.PropertyID != propertyID ||
+	if repository.gotProperty.PropertyID != collectionID ||
 		repository.gotProperty.ManagerID != managerID ||
 		repository.gotProperty.Title != request.Title ||
 		repository.gotProperty.Rate != float64(request.Rate) ||
@@ -317,12 +322,12 @@ func TestPropertyMutationsBuildRecordAndValidateStatus(t *testing.T) {
 
 	repository.propertyStatus = 200
 	got, err = server.UpdateProperty(context.Background(), request)
-	if err != nil || got.GetPropertyId().GetVal() != propertyID.String() ||
+	if err != nil || got.GetPropertyId().GetVal() != collectionID.String() ||
 		got.GetStatus().GetHttpStatus() != 200 {
 		t.Fatalf("UpdateProperty = %v, %v", got, err)
 	}
-	got, err = server.DeleteProperty(context.Background(), &pb.PropertyID{Val: propertyID.String()})
-	if err != nil || got.GetStatus().GetHttpStatus() != 200 || repository.gotUUID != propertyID.String() {
+	got, err = server.DeleteProperty(context.Background(), &pb.PropertyID{Val: collectionID.String()})
+	if err != nil || got.GetStatus().GetHttpStatus() != 200 || repository.gotUUID != collectionID.String() {
 		t.Fatalf("DeleteProperty = %v, %v; uuid=%q", got, err, repository.gotUUID)
 	}
 
@@ -330,7 +335,7 @@ func TestPropertyMutationsBuildRecordAndValidateStatus(t *testing.T) {
 	if _, err := server.UpdateProperty(context.Background(), request); err == nil {
 		t.Fatal("UpdateProperty returned nil error for non-200 status")
 	}
-	if _, err := server.DeleteProperty(context.Background(), &pb.PropertyID{Val: propertyID.String()}); err == nil {
+	if _, err := server.DeleteProperty(context.Background(), &pb.PropertyID{Val: collectionID.String()}); err == nil {
 		t.Fatal("DeleteProperty returned nil error for non-200 status")
 	}
 }
@@ -344,11 +349,7 @@ func TestGetPropertyReturnsNotFoundAndPropagatesErrors(t *testing.T) {
 
 	repositoryError := errors.New("database unavailable")
 	server = NewSupabaseServer(&fakeRepository{err: repositoryError})
-	if _, err := server.GetProperty(context.Background(), &pb.PropertyID{Val: propertyIDForTest()}); !errors.Is(err, repositoryError) {
+	if _, err := server.GetProperty(context.Background(), &pb.PropertyID{Val: uuid.New().String()}); !errors.Is(err, repositoryError) {
 		t.Fatalf("GetProperty error = %v; want %v", err, repositoryError)
 	}
-}
-
-func propertyIDForTest() string {
-	return "11111111-1111-1111-1111-111111111111"
 }

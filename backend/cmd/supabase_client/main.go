@@ -72,24 +72,26 @@ func (s *SupabaseServer) GetTraveler(ctx context.Context, req *pb.TravelerID) (
 	return &pb.GetTravelerResponse{
 		Status: &pb.Status{HttpStatus: 200, HttpMessage: "Traveler retrieved successfully"},
 		Traveler: &pb.Traveler{
-			Uuid:            &pb.TravelerID{Val: traveler.GetUUID()},
-			FirstName:       traveler.GetFirstName(),
-			LastName:        traveler.GetLastName(),
-			PhysicalAddress: traveler.GetPhysicalAddress(),
-			PhoneNumber:     traveler.GetPhoneNumber(),
-			CreatedAt:       traveler.GetCreatedAt().Format(time.RFC3339),
+			Uuid:            &pb.TravelerID{Val: traveler.Uuid.String()},
+			FirstName:       traveler.FirstName,
+			LastName:        traveler.LastName,
+			PhysicalAddress: traveler.PhysicalAddress,
+			PhoneNumber:     traveler.PhoneNumber,
+			CreatedAt:       traveler.CreatedAt.Format(time.RFC3339),
 		},
 	}, nil
 }
 
 func (s *SupabaseServer) CreateTraveler(ctx context.Context, req *pb.Traveler) (
 	*pb.TravelerMutationResponse, error) {
-	temp := model.TravelerDB{}
-	temp.SetUUID(req.GetUuid().GetVal())
-	temp.SetFirstName(req.GetFirstName())
-	temp.SetLastName(req.GetLastName())
-	temp.SetPhysicalAddress(req.GetPhysicalAddress())
-	temp.SetPhoneNumber(req.GetPhoneNumber())
+	temp := model.TravelerDB{
+		Uuid:            uuid.MustParse(req.GetUuid().GetVal()),
+		FirstName:       req.GetFirstName(),
+		LastName:        req.GetLastName(),
+		PhysicalAddress: req.GetPhysicalAddress(),
+		PhoneNumber:     req.GetPhoneNumber(),
+		CreatedAt:       time.Now(),
+	}
 
 	res, err := s.repository.CreateTraveler(temp)
 	if err != nil {
@@ -104,19 +106,21 @@ func (s *SupabaseServer) CreateTraveler(ctx context.Context, req *pb.Traveler) (
 	return &pb.TravelerMutationResponse{
 		Status: status,
 		Uuid: &pb.TravelerID{
-			Val: req.GetUuid().Val,
+			Val: req.GetUuid().GetVal(),
 		},
 	}, nil
 }
 
 func (s *SupabaseServer) UpdateTraveler(ctx context.Context, req *pb.Traveler) (
 	*pb.TravelerMutationResponse, error) {
-	temp := model.TravelerDB{}
-	temp.SetUUID(req.GetUuid().GetVal())
-	temp.SetFirstName(req.GetFirstName())
-	temp.SetLastName(req.GetLastName())
-	temp.SetPhysicalAddress(req.GetPhysicalAddress())
-	temp.SetPhoneNumber(req.GetPhoneNumber())
+	temp := model.TravelerDB{
+		Uuid:            uuid.MustParse(req.GetUuid().GetVal()),
+		FirstName:       req.GetFirstName(),
+		LastName:        req.GetLastName(),
+		PhysicalAddress: req.GetPhysicalAddress(),
+		PhoneNumber:     req.GetPhoneNumber(),
+		CreatedAt:       time.Now(),
+	}
 
 	res, err := s.repository.UpdateTraveler(temp)
 	if err != nil {
@@ -131,7 +135,7 @@ func (s *SupabaseServer) UpdateTraveler(ctx context.Context, req *pb.Traveler) (
 	return &pb.TravelerMutationResponse{
 		Status: status,
 		Uuid: &pb.TravelerID{
-			Val: req.GetUuid().Val,
+			Val: req.GetUuid().GetVal(),
 		},
 	}, nil
 }
@@ -172,10 +176,10 @@ func (s *SupabaseServer) GetManager(ctx context.Context, req *pb.ManagerID) (
 	return &pb.GetManagerResponse{
 		Status: &pb.Status{HttpStatus: 200, HttpMessage: "Manager retrieved successfully"},
 		Manager: &pb.Manager{
-			Uuid:      &pb.ManagerID{Val: manager.GetUUID()},
-			FirstName: manager.GetFirstName(),
-			LastName:  manager.GetLastName(),
-			CreatedAt: manager.GetCreatedAt().Format(time.RFC3339),
+			Uuid:      &pb.ManagerID{Val: manager.Uuid.String()},
+			FirstName: manager.FirstName,
+			LastName:  manager.LastName,
+			CreatedAt: manager.CreatedAt.Format(time.RFC3339),
 		},
 	}, nil
 }
@@ -183,9 +187,9 @@ func (s *SupabaseServer) GetManager(ctx context.Context, req *pb.ManagerID) (
 func (s *SupabaseServer) CreateManager(ctx context.Context, req *pb.Manager) (
 	*pb.ManagerMutationResponse, error) {
 	temp := model.ManagerDB{}
-	temp.SetUUID(req.GetUuid().GetVal())
-	temp.SetFirstName(req.GetFirstName())
-	temp.SetLastName(req.GetLastName())
+	temp.Uuid = uuid.MustParse(req.GetUuid().GetVal())
+	temp.FirstName = req.GetFirstName()
+	temp.LastName = req.GetLastName()
 
 	res, err := s.repository.CreateManager(temp)
 	if err != nil {
@@ -200,17 +204,19 @@ func (s *SupabaseServer) CreateManager(ctx context.Context, req *pb.Manager) (
 	return &pb.ManagerMutationResponse{
 		Status: status,
 		Uuid: &pb.ManagerID{
-			Val: temp.GetUUID(),
+			Val: temp.Uuid.String(),
 		},
 	}, nil
 }
 
 func (s *SupabaseServer) UpdateManager(ctx context.Context, req *pb.Manager) (
 	*pb.ManagerMutationResponse, error) {
-	temp := model.ManagerDB{}
-	temp.SetUUID(req.GetUuid().GetVal())
-	temp.SetFirstName(req.GetFirstName())
-	temp.SetLastName(req.GetLastName())
+	temp := model.ManagerDB{
+		Uuid:      uuid.MustParse(req.GetUuid().GetVal()),
+		FirstName: req.GetFirstName(),
+		LastName:  req.GetLastName(),
+		CreatedAt: time.Now(),
+	}
 
 	res, err := s.repository.UpdateManager(temp)
 	if err != nil {
@@ -225,7 +231,7 @@ func (s *SupabaseServer) UpdateManager(ctx context.Context, req *pb.Manager) (
 	return &pb.ManagerMutationResponse{
 		Status: status,
 		Uuid: &pb.ManagerID{
-			Val: temp.GetUUID(),
+			Val: temp.Uuid.String(),
 		},
 	}, nil
 }

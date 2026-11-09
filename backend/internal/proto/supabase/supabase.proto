@@ -27,7 +27,7 @@ message PropertyID {string val = 1;}
 message Property {
     int32 Id = 1;
     PropertyID Uuid = 2;
-    int32 Manager_id = 3;
+    int32 Manager_id = 3; // relates to ManagerID message
 	string Title = 4;
 	string Description = 5;
 	string Address = 6;
