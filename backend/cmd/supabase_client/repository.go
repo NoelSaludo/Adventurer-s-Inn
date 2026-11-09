@@ -164,4 +164,40 @@ func (r *supabaseRepository) DeleteRentedProperty(uuid string) (int32, error) {
 	return 200, nil
 }
 
+func (r *supabaseRepository) GetPayment(uuid string) (*model.Payment, error) {
+	payments := []*model.Payment{}
+	_, err := r.client.From("payments").Select("*", "missing", false).Eq("payment_id", uuid).ExecuteTo(&payments)
+	if err != nil {
+		return nil, err
+	}
+	if len(payments) == 0 {
+		return nil, nil
+	}
+	return payments[0], nil
+}
+
+func (r *supabaseRepository) CreatePayment(payment model.Payment) (int32, error) {
+	_, _, err := r.client.From("payments").Insert(payment, false, "missing", "ignore", "never").Execute()
+	if err != nil {
+		return 0, err
+	}
+	return 201, nil
+}
+
+func (r *supabaseRepository) UpdatePayment(payment model.Payment) (int32, error) {
+	_, _, err := r.client.From("payments").Update(payment, "", "").Execute()
+	if err != nil {
+		return 0, err
+	}
+	return 200, nil
+}
+
+func (r *supabaseRepository) DeletePayment(uuid string) (int32, error) {
+	_, _, err := r.client.From("payments").Delete("", "ignore").Eq("payment_id", uuid).Execute()
+	if err != nil {
+		return 0, err
+	}
+	return 200, nil
+}
+
 var _ travelerRepository = (*supabaseRepository)(nil)

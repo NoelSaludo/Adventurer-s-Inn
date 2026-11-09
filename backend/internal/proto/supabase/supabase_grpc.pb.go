@@ -35,6 +35,10 @@ const (
 	SupabaseService_CreateRentedProp_FullMethodName = "/SupabaseService/CreateRentedProp"
 	SupabaseService_UpdateRentedProp_FullMethodName = "/SupabaseService/UpdateRentedProp"
 	SupabaseService_DeleteRentedProp_FullMethodName = "/SupabaseService/DeleteRentedProp"
+	SupabaseService_GetPayment_FullMethodName       = "/SupabaseService/GetPayment"
+	SupabaseService_CreatePayment_FullMethodName    = "/SupabaseService/CreatePayment"
+	SupabaseService_UpdatePayment_FullMethodName    = "/SupabaseService/UpdatePayment"
+	SupabaseService_DeletePayment_FullMethodName    = "/SupabaseService/DeletePayment"
 )
 
 // SupabaseServiceClient is the client API for SupabaseService service.
@@ -57,6 +61,10 @@ type SupabaseServiceClient interface {
 	CreateRentedProp(ctx context.Context, in *RentedProp, opts ...grpc.CallOption) (*RentedPropMutationResponse, error)
 	UpdateRentedProp(ctx context.Context, in *RentedProp, opts ...grpc.CallOption) (*RentedPropMutationResponse, error)
 	DeleteRentedProp(ctx context.Context, in *RentedPropID, opts ...grpc.CallOption) (*RentedPropMutationResponse, error)
+	GetPayment(ctx context.Context, in *PaymentID, opts ...grpc.CallOption) (*GetPaymentResponse, error)
+	CreatePayment(ctx context.Context, in *Payment, opts ...grpc.CallOption) (*PaymentMutationResponse, error)
+	UpdatePayment(ctx context.Context, in *Payment, opts ...grpc.CallOption) (*PaymentMutationResponse, error)
+	DeletePayment(ctx context.Context, in *PaymentID, opts ...grpc.CallOption) (*PaymentMutationResponse, error)
 }
 
 type supabaseServiceClient struct {
@@ -227,6 +235,46 @@ func (c *supabaseServiceClient) DeleteRentedProp(ctx context.Context, in *Rented
 	return out, nil
 }
 
+func (c *supabaseServiceClient) GetPayment(ctx context.Context, in *PaymentID, opts ...grpc.CallOption) (*GetPaymentResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPaymentResponse)
+	err := c.cc.Invoke(ctx, SupabaseService_GetPayment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *supabaseServiceClient) CreatePayment(ctx context.Context, in *Payment, opts ...grpc.CallOption) (*PaymentMutationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PaymentMutationResponse)
+	err := c.cc.Invoke(ctx, SupabaseService_CreatePayment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *supabaseServiceClient) UpdatePayment(ctx context.Context, in *Payment, opts ...grpc.CallOption) (*PaymentMutationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PaymentMutationResponse)
+	err := c.cc.Invoke(ctx, SupabaseService_UpdatePayment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *supabaseServiceClient) DeletePayment(ctx context.Context, in *PaymentID, opts ...grpc.CallOption) (*PaymentMutationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PaymentMutationResponse)
+	err := c.cc.Invoke(ctx, SupabaseService_DeletePayment_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SupabaseServiceServer is the server API for SupabaseService service.
 // All implementations must embed UnimplementedSupabaseServiceServer
 // for forward compatibility.
@@ -247,6 +295,10 @@ type SupabaseServiceServer interface {
 	CreateRentedProp(context.Context, *RentedProp) (*RentedPropMutationResponse, error)
 	UpdateRentedProp(context.Context, *RentedProp) (*RentedPropMutationResponse, error)
 	DeleteRentedProp(context.Context, *RentedPropID) (*RentedPropMutationResponse, error)
+	GetPayment(context.Context, *PaymentID) (*GetPaymentResponse, error)
+	CreatePayment(context.Context, *Payment) (*PaymentMutationResponse, error)
+	UpdatePayment(context.Context, *Payment) (*PaymentMutationResponse, error)
+	DeletePayment(context.Context, *PaymentID) (*PaymentMutationResponse, error)
 	mustEmbedUnimplementedSupabaseServiceServer()
 }
 
@@ -304,6 +356,18 @@ func (UnimplementedSupabaseServiceServer) UpdateRentedProp(context.Context, *Ren
 }
 func (UnimplementedSupabaseServiceServer) DeleteRentedProp(context.Context, *RentedPropID) (*RentedPropMutationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteRentedProp not implemented")
+}
+func (UnimplementedSupabaseServiceServer) GetPayment(context.Context, *PaymentID) (*GetPaymentResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetPayment not implemented")
+}
+func (UnimplementedSupabaseServiceServer) CreatePayment(context.Context, *Payment) (*PaymentMutationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreatePayment not implemented")
+}
+func (UnimplementedSupabaseServiceServer) UpdatePayment(context.Context, *Payment) (*PaymentMutationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdatePayment not implemented")
+}
+func (UnimplementedSupabaseServiceServer) DeletePayment(context.Context, *PaymentID) (*PaymentMutationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeletePayment not implemented")
 }
 func (UnimplementedSupabaseServiceServer) mustEmbedUnimplementedSupabaseServiceServer() {}
 func (UnimplementedSupabaseServiceServer) testEmbeddedByValue()                         {}
@@ -614,6 +678,78 @@ func _SupabaseService_DeleteRentedProp_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SupabaseService_GetPayment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PaymentID)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SupabaseServiceServer).GetPayment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SupabaseService_GetPayment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SupabaseServiceServer).GetPayment(ctx, req.(*PaymentID))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SupabaseService_CreatePayment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Payment)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SupabaseServiceServer).CreatePayment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SupabaseService_CreatePayment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SupabaseServiceServer).CreatePayment(ctx, req.(*Payment))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SupabaseService_UpdatePayment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Payment)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SupabaseServiceServer).UpdatePayment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SupabaseService_UpdatePayment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SupabaseServiceServer).UpdatePayment(ctx, req.(*Payment))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SupabaseService_DeletePayment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PaymentID)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SupabaseServiceServer).DeletePayment(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SupabaseService_DeletePayment_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SupabaseServiceServer).DeletePayment(ctx, req.(*PaymentID))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // SupabaseService_ServiceDesc is the grpc.ServiceDesc for SupabaseService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -684,6 +820,22 @@ var SupabaseService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteRentedProp",
 			Handler:    _SupabaseService_DeleteRentedProp_Handler,
+		},
+		{
+			MethodName: "GetPayment",
+			Handler:    _SupabaseService_GetPayment_Handler,
+		},
+		{
+			MethodName: "CreatePayment",
+			Handler:    _SupabaseService_CreatePayment_Handler,
+		},
+		{
+			MethodName: "UpdatePayment",
+			Handler:    _SupabaseService_UpdatePayment_Handler,
+		},
+		{
+			MethodName: "DeletePayment",
+			Handler:    _SupabaseService_DeletePayment_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -55,6 +55,11 @@ type travelerRepository interface {
 	CreateRentedProperty(model.RentedPropertyDB) (int32, error)
 	UpdateRentedProperty(model.RentedPropertyDB) (int32, error)
 	DeleteRentedProperty(string) (int32, error)
+
+	GetPayment(string) (*model.Payment, error)
+	CreatePayment(model.Payment) (int32, error)
+	UpdatePayment(model.Payment) (int32, error)
+	DeletePayment(string) (int32, error)
 }
 
 // NewSupabaseServer creates a new instance of SupabaseServer with the provided repository.
@@ -328,7 +333,8 @@ func (s *SupabaseServer) CreateProperty(ctx context.Context, req *pb.Property) (
 	}, nil
 }
 
-func (s *SupabaseServer) UpdateProperty(ctx context.Context, req *pb.Property) (*pb.PropertyMutationResponse, error) {
+func (s *SupabaseServer) UpdateProperty(ctx context.Context, req *pb.Property) (
+	*pb.PropertyMutationResponse, error) {
 	temp := model.Property{}
 	temp.PropertyID = uuid.MustParse(req.GetUuid().GetVal())
 	temp.ManagerID = int(req.GetManagerId())
@@ -360,7 +366,8 @@ func (s *SupabaseServer) UpdateProperty(ctx context.Context, req *pb.Property) (
 	}, nil
 }
 
-func (s *SupabaseServer) DeleteProperty(ctx context.Context, req *pb.PropertyID) (*pb.PropertyMutationResponse, error) {
+func (s *SupabaseServer) DeleteProperty(ctx context.Context, req *pb.PropertyID) (
+	*pb.PropertyMutationResponse, error) {
 	res, err := s.repository.DeleteProperty(req.GetVal())
 	if err != nil {
 		return nil, err
@@ -461,7 +468,8 @@ func (s *SupabaseServer) UpdateRentedProperty(ctx context.Context, req *pb.Rente
 	}, nil
 }
 
-func (s *SupabaseServer) DeleteRentedProperty(ctx context.Context, req *pb.RentedPropID) (*pb.RentedPropMutationResponse, error) {
+func (s *SupabaseServer) DeleteRentedProperty(ctx context.Context, req *pb.RentedPropID) (
+	*pb.RentedPropMutationResponse, error) {
 	res, err := s.repository.DeleteRentedProperty(req.GetVal())
 	if err != nil {
 		return nil, err
@@ -473,6 +481,113 @@ func (s *SupabaseServer) DeleteRentedProperty(ctx context.Context, req *pb.Rente
 	status := &pb.Status{HttpStatus: res, HttpMessage: "Rented property deleted successfully"}
 	log.Printf("DeleteRentedProperty(%s) Called ", req.GetVal())
 	return &pb.RentedPropMutationResponse{
+		Status: status,
+	}, nil
+}
+
+func (s *SupabaseServer) GetPayment(ctx context.Context, req *pb.PaymentID) (
+	*pb.GetPaymentResponse, error) {
+	payment, err := s.repository.GetPayment(req.GetVal())
+	if err != nil {
+		return nil, err
+	}
+	if payment == nil {
+		return nil, fmt.Errorf("payment not found")
+	}
+
+	return &pb.GetPaymentResponse{
+		Status: &pb.Status{HttpStatus: 200, HttpMessage: "Payment retrieved successfully"},
+		Payment: &pb.Payment{
+			Uuid:            payment.Uuid.String(),
+			RentedID:        int32(payment.RentedID),
+			PaymentProvider: payment.PaymentProvider,
+			PaymentMethod:   payment.PaymentMethod,
+			Amount:          float32(payment.Amount),
+			Discount:        float32(payment.Discount),
+			Status:          payment.Status,
+			UpdatedAt:       payment.UpdatedAt.Format(time.RFC3339),
+			CreatedAt:       payment.CreatedAt.Format(time.RFC3339),
+		},
+	}, nil
+}
+
+func (s *SupabaseServer) CreatePayment(ctx context.Context, req *pb.Payment) (
+	*pb.PaymentMutationResponse, error) {
+	temp := model.Payment{
+		Uuid:            uuid.MustParse(req.GetUuid()),
+		RentedID:        int(req.GetRentedID()),
+		PaymentProvider: req.GetPaymentProvider(),
+		PaymentMethod:   req.GetPaymentMethod(),
+		Amount:          float64(req.GetAmount()),
+		Discount:        float64(req.GetDiscount()),
+		Status:          req.GetStatus(),
+		UpdatedAt:       time.Now(),
+		CreatedAt:       time.Now(),
+	}
+
+	res, err := s.repository.CreatePayment(temp)
+	if err != nil {
+		return nil, err
+	}
+	if res != 201 {
+		return nil, fmt.Errorf("failed to create payment: %d", res)
+	}
+
+	status := &pb.Status{HttpStatus: res, HttpMessage: "Payment created successfully"}
+	log.Printf("CreatePayment(%s) Called ", req.GetUuid())
+	return &pb.PaymentMutationResponse{
+		Status: status,
+		PaymentID: &pb.PaymentID{
+			Val: temp.Uuid.String(),
+		},
+	}, nil
+}
+
+func (s *SupabaseServer) UpdatePayment(ctx context.Context, req *pb.Payment) (
+	*pb.PaymentMutationResponse, error) {
+	temp := model.Payment{
+		Uuid:            uuid.MustParse(req.GetUuid()),
+		RentedID:        int(req.GetRentedID()),
+		PaymentProvider: req.GetPaymentProvider(),
+		PaymentMethod:   req.GetPaymentMethod(),
+		Amount:          float64(req.GetAmount()),
+		Discount:        float64(req.GetDiscount()),
+		Status:          req.GetStatus(),
+		UpdatedAt:       time.Now(),
+		CreatedAt:       time.Now(),
+	}
+
+	res, err := s.repository.UpdatePayment(temp)
+	if err != nil {
+		return nil, err
+	}
+	if res != 200 {
+		return nil, fmt.Errorf("failed to update payment: %d", res)
+	}
+
+	status := &pb.Status{HttpStatus: res, HttpMessage: "Payment updated successfully"}
+	log.Printf("UpdatePayment(%s) Called ", req.GetUuid())
+	return &pb.PaymentMutationResponse{
+		Status: status,
+		PaymentID: &pb.PaymentID{
+			Val: temp.Uuid.String(),
+		},
+	}, nil
+}
+
+func (s *SupabaseServer) DeletePayment(ctx context.Context, req *pb.PaymentID) (
+	*pb.PaymentMutationResponse, error) {
+	res, err := s.repository.DeletePayment(req.GetVal())
+	if err != nil {
+		return nil, err
+	}
+	if res != 200 {
+		return nil, fmt.Errorf("failed to delete payment: %d", res)
+	}
+
+	status := &pb.Status{HttpStatus: res, HttpMessage: "Payment deleted successfully"}
+	log.Printf("DeletePayment(%s) Called ", req.GetVal())
+	return &pb.PaymentMutationResponse{
 		Status: status,
 	}, nil
 }

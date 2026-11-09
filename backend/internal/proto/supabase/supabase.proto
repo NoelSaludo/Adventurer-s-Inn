@@ -21,11 +21,31 @@ service SupabaseService {
     rpc CreateRentedProp(RentedProp) returns (RentedPropMutationResponse) {}
     rpc UpdateRentedProp(RentedProp) returns (RentedPropMutationResponse) {}
     rpc DeleteRentedProp(RentedPropID) returns (RentedPropMutationResponse) {}
+
+    rpc GetPayment(PaymentID) returns (GetPaymentResponse) {}
+    rpc CreatePayment(Payment) returns (PaymentMutationResponse) {}
+    rpc UpdatePayment(Payment) returns (PaymentMutationResponse) {}
+    rpc DeletePayment(PaymentID) returns (PaymentMutationResponse) {}
+
 }
 
 message Status {
     int32 http_status = 1;
     string http_message = 2;
+}
+
+message PaymentID {string val = 1;}
+message Payment {
+    int32 Id = 1;
+    string uuid = 2;
+    int32 RentedID = 3;
+    string paymentProvider = 4;
+    string PaymentMethod = 5;
+    float amount = 6;
+    float discount = 7;
+    string status = 8;
+    string UpdatedAt = 9;
+    string CreatedAt = 10;
 }
 
 message RentedPropID {string val = 1;}
@@ -112,4 +132,13 @@ message GetRentedPropResponse {
 message RentedPropMutationResponse {
     Status status = 1;
     RentedPropID rentedPropID = 2;
+}
+
+message GetPaymentResponse {
+    Status status = 1;
+    Payment payment = 2;
+}
+message PaymentMutationResponse {
+    Status status = 1;
+    PaymentID paymentID = 2;
 }
