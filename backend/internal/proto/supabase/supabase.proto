@@ -51,7 +51,7 @@ message Payment {
 message RentedPropID {string val = 1;}
 message RentedProp {
     int32 Id = 1;
-    RentedPropID Uuid = 2;
+    string Uuid = 2;
     int32 PropertyID = 3;
     int32 TravelerID = 4;
     string RentedAt = 5;
@@ -63,7 +63,7 @@ message RentedProp {
 message PropertyID {string val = 1;}
 message Property {
     int32 Id = 1;
-    PropertyID Uuid = 2;
+    string Uuid = 2;
     int32 Manager_id = 3; // relates to ManagerID message
 	string Title = 4;
 	string Description = 5;
@@ -79,7 +79,7 @@ message Property {
 
 message TravelerID {string val = 1;}
 message Traveler {
-    TravelerID uuid = 1;
+    string uuid = 1;
     int32 id = 2;
     string FirstName = 3;
     string LastName = 4;
@@ -91,7 +91,7 @@ message Traveler {
 
 message ManagerID {string val = 1;}
 message Manager {
-    ManagerID uuid = 1;
+    string uuid = 1;
     int32 id = 2;
     string FirstName = 3;
     string LastName = 4;

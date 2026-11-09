@@ -82,7 +82,7 @@ func (s *SupabaseServer) GetTraveler(ctx context.Context, req *pb.TravelerID) (
 	return &pb.GetTravelerResponse{
 		Status: &pb.Status{HttpStatus: 200, HttpMessage: "Traveler retrieved successfully"},
 		Traveler: &pb.Traveler{
-			Uuid:            &pb.TravelerID{Val: traveler.Uuid.String()},
+			Uuid:            traveler.Uuid.String(),
 			FirstName:       traveler.FirstName,
 			LastName:        traveler.LastName,
 			PhysicalAddress: traveler.PhysicalAddress,
@@ -95,7 +95,7 @@ func (s *SupabaseServer) GetTraveler(ctx context.Context, req *pb.TravelerID) (
 func (s *SupabaseServer) CreateTraveler(ctx context.Context, req *pb.Traveler) (
 	*pb.TravelerMutationResponse, error) {
 	temp := model.TravelerDB{
-		Uuid:            uuid.MustParse(req.GetUuid().GetVal()),
+		Uuid:            uuid.MustParse(req.GetUuid()),
 		FirstName:       req.GetFirstName(),
 		LastName:        req.GetLastName(),
 		PhysicalAddress: req.GetPhysicalAddress(),
@@ -112,11 +112,11 @@ func (s *SupabaseServer) CreateTraveler(ctx context.Context, req *pb.Traveler) (
 	}
 
 	status := &pb.Status{HttpStatus: res, HttpMessage: "Traveler created successfully"}
-	log.Printf("CreateTraveler(%s) Called ", req.GetUuid().GetVal())
+	log.Printf("CreateTraveler(%s) Called ", req.GetUuid())
 	return &pb.TravelerMutationResponse{
 		Status: status,
 		Uuid: &pb.TravelerID{
-			Val: req.GetUuid().GetVal(),
+			Val: req.GetUuid(),
 		},
 	}, nil
 }
@@ -124,7 +124,7 @@ func (s *SupabaseServer) CreateTraveler(ctx context.Context, req *pb.Traveler) (
 func (s *SupabaseServer) UpdateTraveler(ctx context.Context, req *pb.Traveler) (
 	*pb.TravelerMutationResponse, error) {
 	temp := model.TravelerDB{
-		Uuid:            uuid.MustParse(req.GetUuid().GetVal()),
+		Uuid:            uuid.MustParse(req.GetUuid()),
 		FirstName:       req.GetFirstName(),
 		LastName:        req.GetLastName(),
 		PhysicalAddress: req.GetPhysicalAddress(),
@@ -141,11 +141,11 @@ func (s *SupabaseServer) UpdateTraveler(ctx context.Context, req *pb.Traveler) (
 	}
 
 	status := &pb.Status{HttpStatus: res, HttpMessage: "Traveler updated successfully"}
-	log.Printf("UpdateTraveler(%s) Called ", req.GetUuid().GetVal())
+	log.Printf("UpdateTraveler(%s) Called ", req.GetUuid())
 	return &pb.TravelerMutationResponse{
 		Status: status,
 		Uuid: &pb.TravelerID{
-			Val: req.GetUuid().GetVal(),
+			Val: req.GetUuid(),
 		},
 	}, nil
 }
@@ -186,7 +186,7 @@ func (s *SupabaseServer) GetManager(ctx context.Context, req *pb.ManagerID) (
 	return &pb.GetManagerResponse{
 		Status: &pb.Status{HttpStatus: 200, HttpMessage: "Manager retrieved successfully"},
 		Manager: &pb.Manager{
-			Uuid:      &pb.ManagerID{Val: manager.Uuid.String()},
+			Uuid:      manager.Uuid.String(),
 			FirstName: manager.FirstName,
 			LastName:  manager.LastName,
 			CreatedAt: manager.CreatedAt.Format(time.RFC3339),
@@ -197,7 +197,7 @@ func (s *SupabaseServer) GetManager(ctx context.Context, req *pb.ManagerID) (
 func (s *SupabaseServer) CreateManager(ctx context.Context, req *pb.Manager) (
 	*pb.ManagerMutationResponse, error) {
 	temp := model.ManagerDB{}
-	temp.Uuid = uuid.MustParse(req.GetUuid().GetVal())
+	temp.Uuid = uuid.MustParse(req.GetUuid())
 	temp.FirstName = req.GetFirstName()
 	temp.LastName = req.GetLastName()
 
@@ -210,7 +210,7 @@ func (s *SupabaseServer) CreateManager(ctx context.Context, req *pb.Manager) (
 	}
 
 	status := &pb.Status{HttpStatus: res, HttpMessage: "Manager created successfully"}
-	log.Printf("CreateManager(%s) Called ", req.GetUuid().GetVal())
+	log.Printf("CreateManager(%s) Called ", req.GetUuid())
 	return &pb.ManagerMutationResponse{
 		Status: status,
 		Uuid: &pb.ManagerID{
@@ -222,7 +222,7 @@ func (s *SupabaseServer) CreateManager(ctx context.Context, req *pb.Manager) (
 func (s *SupabaseServer) UpdateManager(ctx context.Context, req *pb.Manager) (
 	*pb.ManagerMutationResponse, error) {
 	temp := model.ManagerDB{
-		Uuid:      uuid.MustParse(req.GetUuid().GetVal()),
+		Uuid:      uuid.MustParse(req.GetUuid()),
 		FirstName: req.GetFirstName(),
 		LastName:  req.GetLastName(),
 		CreatedAt: time.Now(),
@@ -237,7 +237,7 @@ func (s *SupabaseServer) UpdateManager(ctx context.Context, req *pb.Manager) (
 	}
 
 	status := &pb.Status{HttpStatus: res, HttpMessage: "Manager updated successfully"}
-	log.Printf("UpdateManager(%s) Called ", req.GetUuid().GetVal())
+	log.Printf("UpdateManager(%s) Called ", req.GetUuid())
 	return &pb.ManagerMutationResponse{
 		Status: status,
 		Uuid: &pb.ManagerID{
@@ -279,7 +279,7 @@ func (s *SupabaseServer) GetProperty(ctx context.Context, req *pb.PropertyID) (
 	}
 
 	fetched_property := &pb.Property{
-		Uuid:         &pb.PropertyID{Val: property.PropertyID.String()},
+		Uuid:         property.PropertyID.String(),
 		ManagerId:    int32(property.ManagerID),
 		Title:        property.Title,
 		Description:  property.Description,
@@ -303,7 +303,7 @@ func (s *SupabaseServer) GetProperty(ctx context.Context, req *pb.PropertyID) (
 func (s *SupabaseServer) CreateProperty(ctx context.Context, req *pb.Property) (
 	*pb.PropertyMutationResponse, error) {
 	temp := model.Property{}
-	temp.PropertyID = uuid.MustParse(req.GetUuid().GetVal())
+	temp.PropertyID = uuid.MustParse(req.GetUuid())
 	temp.ManagerID = int(req.GetManagerId())
 	temp.Title = req.GetTitle()
 	temp.Description = req.GetDescription()
@@ -324,7 +324,7 @@ func (s *SupabaseServer) CreateProperty(ctx context.Context, req *pb.Property) (
 	}
 
 	status := &pb.Status{HttpStatus: res, HttpMessage: "Property created successfully"}
-	log.Printf("CreateProperty(%s) Called ", req.GetUuid().GetVal())
+	log.Printf("CreateProperty(%s) Called ", req.GetUuid())
 	return &pb.PropertyMutationResponse{
 		Status: status,
 		PropertyId: &pb.PropertyID{
@@ -336,7 +336,7 @@ func (s *SupabaseServer) CreateProperty(ctx context.Context, req *pb.Property) (
 func (s *SupabaseServer) UpdateProperty(ctx context.Context, req *pb.Property) (
 	*pb.PropertyMutationResponse, error) {
 	temp := model.Property{}
-	temp.PropertyID = uuid.MustParse(req.GetUuid().GetVal())
+	temp.PropertyID = uuid.MustParse(req.GetUuid())
 	temp.ManagerID = int(req.GetManagerId())
 	temp.Title = req.GetTitle()
 	temp.Description = req.GetDescription()
@@ -357,7 +357,7 @@ func (s *SupabaseServer) UpdateProperty(ctx context.Context, req *pb.Property) (
 	}
 
 	status := &pb.Status{HttpStatus: res, HttpMessage: "Property updated successfully"}
-	log.Printf("UpdateProperty(%s) Called ", req.GetUuid().GetVal())
+	log.Printf("UpdateProperty(%s) Called ", req.GetUuid())
 	return &pb.PropertyMutationResponse{
 		Status: status,
 		PropertyId: &pb.PropertyID{
@@ -395,9 +395,7 @@ func (s *SupabaseServer) GetRentedProperty(ctx context.Context, req *pb.RentedPr
 		Status: &pb.Status{HttpStatus: 200, HttpMessage: "Rented property retrieved successfully"},
 		RentedProps: []*pb.RentedProp{
 			{
-				Uuid: &pb.RentedPropID{
-					Val: rentedProperty.RentId.String(),
-				},
+				Uuid:       rentedProperty.RentId.String(),
 				PropertyID: int32(rentedProperty.PropertyId),
 				TravelerID: int32(rentedProperty.TravelerId),
 				RentedAt:   rentedProperty.RentedAt.Format(time.RFC3339),
@@ -411,7 +409,7 @@ func (s *SupabaseServer) GetRentedProperty(ctx context.Context, req *pb.RentedPr
 func (s *SupabaseServer) CreateRentedProperty(ctx context.Context, req *pb.RentedProp) (
 	*pb.RentedPropMutationResponse, error) {
 	temp := model.RentedPropertyDB{
-		RentId:     uuid.MustParse(req.GetUuid().GetVal()),
+		RentId:     uuid.MustParse(req.GetUuid()),
 		PropertyId: int(req.GetPropertyID()),
 		TravelerId: int(req.GetTravelerID()),
 		RentedAt:   time.Now(),
@@ -429,7 +427,7 @@ func (s *SupabaseServer) CreateRentedProperty(ctx context.Context, req *pb.Rente
 	}
 
 	status := &pb.Status{HttpStatus: res, HttpMessage: "Rented property created successfully"}
-	log.Printf("CreateRentedProperty(%s) Called ", req.GetUuid().GetVal())
+	log.Printf("CreateRentedProperty(%s) Called ", req.GetUuid())
 	return &pb.RentedPropMutationResponse{
 		Status: status,
 		RentedPropID: &pb.RentedPropID{
@@ -441,7 +439,7 @@ func (s *SupabaseServer) CreateRentedProperty(ctx context.Context, req *pb.Rente
 func (s *SupabaseServer) UpdateRentedProperty(ctx context.Context, req *pb.RentedProp) (
 	*pb.RentedPropMutationResponse, error) {
 	temp := model.RentedPropertyDB{
-		RentId:     uuid.MustParse(req.GetUuid().GetVal()),
+		RentId:     uuid.MustParse(req.GetUuid()),
 		PropertyId: int(req.GetPropertyID()),
 		TravelerId: int(req.GetTravelerID()),
 		RentedAt:   time.Now(),
@@ -459,7 +457,7 @@ func (s *SupabaseServer) UpdateRentedProperty(ctx context.Context, req *pb.Rente
 	}
 
 	status := &pb.Status{HttpStatus: res, HttpMessage: "Rented property updated successfully"}
-	log.Printf("UpdateRentedProperty(%s) Called ", req.GetUuid().GetVal())
+	log.Printf("UpdateRentedProperty(%s) Called ", req.GetUuid())
 	return &pb.RentedPropMutationResponse{
 		Status: status,
 		RentedPropID: &pb.RentedPropID{
