@@ -10,11 +10,14 @@ import (
 	"flag"
 	"log"
 	"net/http"
+	"os"
 	"time"
 
+	gatewayapi "adventurers-inn.com/m/internal/gateway"
 	pb "adventurers-inn.com/m/internal/proto"
 
 	"github.com/gin-gonic/gin"
+	supabase "github.com/supabase-community/supabase-go"
 
 	"google.golang.org/grpc"
 )
@@ -22,9 +25,14 @@ import (
 func main() {
 	flag.Parse()
 
+	supabaseClient, err := supabase.NewClient(os.Getenv("SUPABASE_URL"), os.Getenv("SUPABASE_KEY"), nil)
+	if err != nil {
+		log.Fatalf("gateway: initialize Supabase client: %v", err)
+	}
+
 	conn, err := grpc.NewClient("localhost:50051", grpc.WithInsecure())
 	if err != nil {
-		panic(err)
+		log.Fatalf("gateway: connect to health service: %v", err)
 	}
 	defer conn.Close()
 
@@ -32,7 +40,8 @@ func main() {
 	// Create a new Gin router
 	router := gin.Default()
 
-	// Define your API routes here
+	gatewayapi.RegisterRoutes(router, gatewayapi.NewSupabaseStore(supabaseClient))
+
 	router.GET("/health", func(c *gin.Context) {
 		ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
 		defer cancel()
