@@ -1,0 +1,144 @@
+syntax="proto3";
+option go_package = "adventurers-inn.com/m/supabasepb";
+
+service SupabaseService {
+    rpc GetTraveler(TravelerID) returns (GetTravelerResponse) {}
+    rpc CreateTraveler(Traveler) returns (TravelerMutationResponse) {}
+    rpc UpdateTraveler(Traveler) returns (TravelerMutationResponse) {}
+    rpc DeleteTraveler(TravelerID) returns (TravelerMutationResponse) {}
+
+    rpc GetManager(ManagerID) returns (GetManagerResponse) {}
+    rpc CreateManager(Manager) returns (ManagerMutationResponse) {}
+    rpc UpdateManager(Manager) returns (ManagerMutationResponse) {}
+    rpc DeleteManager(ManagerID) returns (ManagerMutationResponse) {}
+
+    rpc GetProperty(PropertyID) returns (GetPropertyResponse) {}
+    rpc CreateProperty(Property) returns (PropertyMutationResponse) {}
+    rpc UpdateProperty(Property) returns (PropertyMutationResponse) {}
+    rpc DeleteProperty(PropertyID) returns (PropertyMutationResponse) {}
+
+    rpc GetRentedProp(RentedPropID) returns (GetRentedPropResponse) {}
+    rpc CreateRentedProp(RentedProp) returns (RentedPropMutationResponse) {}
+    rpc UpdateRentedProp(RentedProp) returns (RentedPropMutationResponse) {}
+    rpc DeleteRentedProp(RentedPropID) returns (RentedPropMutationResponse) {}
+
+    rpc GetPayment(PaymentID) returns (GetPaymentResponse) {}
+    rpc CreatePayment(Payment) returns (PaymentMutationResponse) {}
+    rpc UpdatePayment(Payment) returns (PaymentMutationResponse) {}
+    rpc DeletePayment(PaymentID) returns (PaymentMutationResponse) {}
+
+}
+
+message Status {
+    int32 http_status = 1;
+    string http_message = 2;
+}
+
+message PaymentID {string val = 1;}
+message Payment {
+    int32 Id = 1;
+    string uuid = 2;
+    int32 RentedID = 3;
+    string paymentProvider = 4;
+    string PaymentMethod = 5;
+    float amount = 6;
+    float discount = 7;
+    string status = 8;
+    string UpdatedAt = 9;
+    string CreatedAt = 10;
+}
+
+message RentedPropID {string val = 1;}
+message RentedProp {
+    int32 Id = 1;
+    string Uuid = 2;
+    int32 PropertyID = 3;
+    int32 TravelerID = 4;
+    string RentedAt = 5;
+    string CheckInAt = 6;
+    string CheckOutAt = 7;
+    string CreatedAt = 8;
+}
+
+message PropertyID {string val = 1;}
+message Property {
+    int32 Id = 1;
+    string Uuid = 2;
+    int32 Manager_id = 3; // relates to ManagerID message
+	string Title = 4;
+	string Description = 5;
+	string Address = 6;
+	float Rate = 7;
+	repeated string Amenities = 8;
+	bool Availability = 9;
+	int32 Occupancy = 10;
+	string TPReference = 11;
+	repeated string ImagesURL = 12;
+	string CreatedAt = 13;
+}
+
+message TravelerID {string val = 1;}
+message Traveler {
+    string uuid = 1;
+    int32 id = 2;
+    string FirstName = 3;
+    string LastName = 4;
+    string PhysicalAddress = 5;
+    string PhoneNumber = 6;
+    string ProfilePictureURL = 7;
+    string CreatedAt = 8;
+    } 
+
+message ManagerID {string val = 1;}
+message Manager {
+    string uuid = 1;
+    int32 id = 2;
+    string FirstName = 3;
+    string LastName = 4;
+    string CreatedAt = 5;
+    }
+
+message GetTravelerResponse {
+    Status status = 1;
+    Traveler traveler = 2;      // unset when status is not 2xx
+}
+message TravelerMutationResponse {
+    Status status = 1;
+    TravelerID uuid = 2;
+}
+
+message GetManagerResponse {
+    Status status = 1;
+    Manager manager = 2;
+}
+message ManagerMutationResponse {
+    Status status = 1;
+    ManagerID uuid = 2;
+}
+
+message GetPropertyResponse {
+    Status status = 1;
+    repeated Property properties = 2;
+}
+message PropertyMutationResponse {
+    Status status = 1;
+    PropertyID property_id = 2;
+}
+
+message GetRentedPropResponse {
+    Status status = 1;
+    repeated RentedProp RentedProps = 2;
+}
+message RentedPropMutationResponse {
+    Status status = 1;
+    RentedPropID rentedPropID = 2;
+}
+
+message GetPaymentResponse {
+    Status status = 1;
+    Payment payment = 2;
+}
+message PaymentMutationResponse {
+    Status status = 1;
+    PaymentID paymentID = 2;
+}
