@@ -34,3 +34,17 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Manager authentication
+
+The manager client uses Supabase Auth with a UUID-first login experience. The UUID is mapped internally to a deterministic synthetic email:
+
+`<manager_uuid>@manager.adventurers-inn.internal`
+
+Managers never enter or see that synthetic email. Login uses only the public Supabase URL and anon key; no service-role key belongs in this application.
+
+Copy `.env.example` to `.env.local`, fill in the public Supabase values, then run `npm install` and `npm run dev`. Open `http://localhost:3000/login`.
+
+Provisioning is a separate trusted operation. An administrator/backend must first create the existing `managers` row (`manager_id`, `first_name`, `last_name`, `created_at`), create the Supabase Auth user using the synthetic email and assigned password, and set trusted Auth `app_metadata.manager_id` to the same UUID. RLS should allow a manager to select only the row whose `manager_id` matches `auth.jwt()->'app_metadata'->>'manager_id'`.
+
+The client does not create accounts, set metadata, or bypass RLS. The current gateway exposes CRUD routes but no authenticated login/session endpoint; gateway bearer-token integration is intentionally isolated until that contract is provided.
