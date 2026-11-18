@@ -185,7 +185,7 @@ func (r *supabaseRepository) CreatePayment(payment model.Payment) (int32, error)
 }
 
 func (r *supabaseRepository) UpdatePayment(payment model.Payment) (int32, error) {
-	_, _, err := r.client.From("payments").Update(payment, "", "").Execute()
+	_, _, err := r.client.From("payments").Update(payment, "", "").Eq("payment_id", payment.Uuid.String()).Execute()
 	if err != nil {
 		return 0, err
 	}

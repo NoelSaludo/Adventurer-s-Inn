@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package payment;
+
+option go_package = "adventurers-inn.com/m/internal/proto/payment;paymentpb";
+
+service PaymentService {
+  rpc SavePayment(SavePaymentRequest) returns (PaymentMutationResponse);
+  rpc UpdatePayment(UpdatePaymentRequest) returns (PaymentMutationResponse);
+}
+
+message Payment {
+  string id = 1;
+  int32 rented_id = 2;
+  string payment_provider = 3;
+  string payment_method = 4;
+  float amount = 5;
+  float discount = 6;
+  string status = 7;
+  string updated_at = 8;
+  string created_at = 9;
+}
+
+message SavePaymentRequest {
+  string id = 1;
+  int32 rented_id = 2;
+  string payment_provider = 3;
+  string payment_method = 4;
+  float amount = 5;
+  float discount = 6;
+  string status = 7;
+}
+
+message UpdatePaymentRequest {
+  string id = 1;
+  int32 rented_id = 2;
+  string payment_provider = 3;
+  string payment_method = 4;
+  float amount = 5;
+  float discount = 6;
+  string status = 7;
+}
+
+message Status {
+  int32 http_status = 1;
+  string http_message = 2;
+}
+
+message PaymentMutationResponse {
+  Status status = 1;
+  string id = 2;
+}

@@ -117,7 +117,7 @@ func main() {
 	reservationAddr := envOrDefault("RESERVATION_ADDR", defaultReservationAddr)
 	supabaseAddr := envOrDefault("SUPABASE_ADDR", defaultSupabaseAddr)
 
-	conn, err := grpc.NewClient(supabaseAddr)
+	conn, err := grpc.NewClient(supabaseAddr, grpc.WithInsecure())
 	if err != nil {
 		log.Fatalf("supabase connection: %v", err)
 	}
