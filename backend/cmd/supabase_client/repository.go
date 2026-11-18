@@ -113,7 +113,7 @@ func (r *supabaseRepository) CreateProperty(property model.Property) (int32, err
 }
 
 func (r *supabaseRepository) UpdateProperty(property model.Property) (int32, error) {
-	_, _, err := r.client.From("properties").Update(property, "", "").Execute()
+	_, _, err := r.client.From("properties").Update(property, "", "").Eq("property_id", property.PropertyID.String()).Execute()
 	if err != nil {
 		return 0, err
 	}

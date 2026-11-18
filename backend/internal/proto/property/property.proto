@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+package property;
+
+option go_package = "adventurers-inn.com/m/internal/proto/property;propertypb";
+
+service PropertyService {
+  rpc CreateProperty(CreatePropertyRequest) returns (PropertyMutationResponse);
+  rpc UpdateProperty(UpdatePropertyRequest) returns (PropertyMutationResponse);
+  rpc RemoveProperty(RemovePropertyRequest) returns (PropertyMutationResponse);
+  rpc CloseProperty(PropertyAvailabilityRequest) returns (PropertyMutationResponse);
+  rpc OpenProperty(PropertyAvailabilityRequest) returns (PropertyMutationResponse);
+}
+
+message Property {
+  string id = 1;
+  int32 manager_id = 2;
+  string title = 3;
+  string description = 4;
+  string address = 5;
+  float rate = 6;
+  repeated string amenities = 7;
+  bool availability = 8;
+  int32 occupancy = 9;
+  string tp_reference = 10;
+  repeated string image_urls = 11;
+  string created_at = 12;
+}
+
+message CreatePropertyRequest {
+  string id = 1;
+  int32 manager_id = 2;
+  string title = 3;
+  string description = 4;
+  string address = 5;
+  float rate = 6;
+  repeated string amenities = 7;
+  bool availability = 8;
+  int32 occupancy = 9;
+  string tp_reference = 10;
+  repeated string image_urls = 11;
+}
+
+message UpdatePropertyRequest {
+  string id = 1;
+  int32 manager_id = 2;
+  string title = 3;
+  string description = 4;
+  string address = 5;
+  float rate = 6;
+  repeated string amenities = 7;
+  bool availability = 8;
+  int32 occupancy = 9;
+  string tp_reference = 10;
+  repeated string image_urls = 11;
+}
+
+message RemovePropertyRequest {
+  string id = 1;
+}
+
+message PropertyAvailabilityRequest {
+  string id = 1;
+}
+
+message Status {
+  int32 http_status = 1;
+  string http_message = 2;
+}
+
+message PropertyMutationResponse {
+  Status status = 1;
+  string id = 2;
+}
