@@ -5,7 +5,7 @@
  * and provides methods to interact with the Supabase database for managing travelers and managers.
  *
  * Server settings
- * - Port : 50051
+ * - Port : 50055
  * - Environment variables : SUPABASE_URL, SUPABASE_KEY
  */
 package main
@@ -52,6 +52,7 @@ type travelerRepository interface {
 	DeleteProperty(string) (int32, error)
 
 	GetRentedProperty(string) (*model.RentedPropertyDB, error)
+	ListReservationRequests(int64) ([]model.ReservationRequestDB, error)
 	CreateRentedProperty(model.RentedPropertyDB) (int32, error)
 	UpdateRentedProperty(model.RentedPropertyDB) (int32, error)
 	DeleteRentedProperty(string) (int32, error)
@@ -381,14 +382,16 @@ func (s *SupabaseServer) DeleteProperty(ctx context.Context, req *pb.PropertyID)
 	return &pb.PropertyMutationResponse{Status: status}, nil
 }
 
-func (s *SupabaseServer) GetRentedProperty(ctx context.Context, req *pb.RentedPropID) (
+func (s *SupabaseServer) GetRentedProp(ctx context.Context, req *pb.RentedPropID) (
 	*pb.GetRentedPropResponse, error) {
 	rentedProperty, err := s.repository.GetRentedProperty(req.GetVal())
 	if err != nil {
 		return nil, err
 	}
 	if rentedProperty == nil {
-		return nil, fmt.Errorf("rented property not found")
+		return &pb.GetRentedPropResponse{
+			Status: &pb.Status{HttpStatus: 404, HttpMessage: "Rented property not found"},
+		}, nil
 	}
 
 	return &pb.GetRentedPropResponse{
@@ -402,8 +405,40 @@ func (s *SupabaseServer) GetRentedProperty(ctx context.Context, req *pb.RentedPr
 				CheckInAt:  rentedProperty.CheckinAt.Format(time.RFC3339),
 				CheckOutAt: rentedProperty.CheckoutAt.Format(time.RFC3339),
 				CreatedAt:  rentedProperty.CreatedAt.Format(time.RFC3339),
+				DatabaseId: rentedProperty.Id,
 			}},
 	}, nil
+}
+
+func (s *SupabaseServer) GetReservationRequests(ctx context.Context, req *pb.ReservationRequestsQuery) (
+	*pb.GetReservationRequestsResponse, error) {
+	reservationID := req.GetReservationId()
+	if reservationID <= 0 {
+		return &pb.GetReservationRequestsResponse{
+			Status: &pb.Status{HttpStatus: 400, HttpMessage: "reservation_id must be positive"},
+		}, nil
+	}
+
+	requests, err := s.repository.ListReservationRequests(reservationID)
+	if err != nil {
+		return nil, err
+	}
+
+	response := &pb.GetReservationRequestsResponse{
+		Status:   &pb.Status{HttpStatus: 200, HttpMessage: "Reservation requests retrieved successfully"},
+		Requests: make([]*pb.ReservationRequest, 0, len(requests)),
+	}
+	for _, request := range requests {
+		response.Requests = append(response.Requests, &pb.ReservationRequest{
+			Id:                request.ID,
+			ReservationId:     request.ReservationID,
+			Source:            request.Source,
+			ExternalRequestId: request.ExternalRequestID,
+			RequestText:       request.RequestText,
+			CreatedAt:         request.CreatedAt.UTC().Format(time.RFC3339),
+		})
+	}
+	return response, nil
 }
 
 func (s *SupabaseServer) CreateRentedProperty(ctx context.Context, req *pb.RentedProp) (
@@ -595,7 +630,7 @@ func main() {
 
 	err := godotenv.Load(".env.local")
 
-	lis, err := net.Listen("tcp", ":50051")
+	lis, err := net.Listen("tcp", ":50055")
 	if err != nil {
 		log.Fatalf("listen: %v", err)
 	}
@@ -608,5 +643,5 @@ func main() {
 	pb.RegisterSupabaseServiceServer(srv, NewSupabaseServer(newSupabaseRepository(client)))
 	log.Fatal(srv.Serve(lis))
 
-	log.Printf("Supabase gRPC server is running on port 50051")
+	log.Printf("Supabase gRPC server is running on port 50055")
 }

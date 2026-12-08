@@ -15,6 +15,7 @@ import (
 
 	gatewayapi "adventurers-inn.com/m/internal/gateway"
 	pb "adventurers-inn.com/m/internal/proto"
+	reservationpb "adventurers-inn.com/m/internal/proto/reservation"
 
 	"github.com/gin-gonic/gin"
 	supabase "github.com/supabase-community/supabase-go"
@@ -37,7 +38,14 @@ func main() {
 	}
 	defer conn.Close()
 
+	reservationConn, err := grpc.NewClient("localhost:50052", grpc.WithInsecure())
+	if err != nil {
+		log.Fatalf("gateway: connect to reservation service: %v", err)
+	}
+	defer reservationConn.Close()
+
 	healthClient := pb.NewCheckHealthClient(conn)
+	reservationClient := reservationpb.NewReservationServiceClient(reservationConn)
 	// Create a new Gin router
 	router := gin.Default()
 
@@ -55,7 +63,7 @@ func main() {
 	})
 
 	api := router.Group("/", gatewayapi.SupabaseAuthMiddleware(supabaseURL, supabaseKey))
-	gatewayapi.RegisterRoutes(api, gatewayapi.NewSupabaseStore(supabaseURL, supabaseKey))
+	gatewayapi.RegisterRoutes(api, gatewayapi.NewSupabaseStore(supabaseURL, supabaseKey), reservationClient)
 
 	if err := router.Run("localhost:8080"); err != nil {
 		log.Fatalf("gateway: %v", err)

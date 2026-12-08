@@ -17,7 +17,7 @@ import (
 
 const (
 	defaultReservationAddr = ":50052"
-	defaultSupabaseAddr    = "localhost:50051"
+	defaultSupabaseAddr    = "localhost:50055"
 )
 
 type reservationServer struct {
@@ -52,6 +52,64 @@ func (s *reservationServer) GetReservation(ctx context.Context,
 			HttpMessage: "Reservation retrieved successfully",
 		},
 		Reservation: toReservation(res.GetRentedProps()[0]),
+	}, nil
+}
+
+func (s *reservationServer) GetReservationRequests(ctx context.Context,
+	req *reservationpb.GetReservationRequestsRequest) (*reservationpb.GetReservationRequestsResponse, error) {
+	if err := id.ValidateID(req.GetReservationId()); err != nil {
+		return nil, err
+	}
+
+	reservation, err := s.supabase.GetRentedProp(
+		ctx,
+		&supabasepb.RentedPropID{Val: req.GetReservationId()},
+	)
+	if err != nil {
+		return nil, downstreamError(err)
+	}
+	if reservation == nil || reservation.GetStatus() == nil {
+		return nil, status.Error(codes.Unavailable, "supabase returned no reservation status")
+	}
+	if reservation.GetStatus().GetHttpStatus() < 200 || reservation.GetStatus().GetHttpStatus() >= 300 ||
+		len(reservation.GetRentedProps()) == 0 {
+		return nil, status.Error(codes.NotFound, "reservation not found")
+	}
+
+	reservationRowID := reservation.GetRentedProps()[0].GetDatabaseId()
+	if reservationRowID <= 0 {
+		return nil, status.Error(codes.FailedPrecondition, "reservation has no database row id")
+	}
+
+	response, err := s.supabase.GetReservationRequests(
+		ctx,
+		&supabasepb.ReservationRequestsQuery{ReservationId: reservationRowID},
+	)
+	if err != nil {
+		return nil, downstreamError(err)
+	}
+	if response == nil {
+		return nil, status.Error(codes.Unavailable, "supabase returned no reservation request response")
+	}
+	if err := requireStatus(response.GetStatus(), 200, "list reservation requests"); err != nil {
+		return nil, err
+	}
+
+	requests := make([]*reservationpb.ReservationRequest, 0, len(response.GetRequests()))
+	for _, request := range response.GetRequests() {
+		requests = append(requests, &reservationpb.ReservationRequest{
+			Id:                request.GetId(),
+			ReservationId:     request.GetReservationId(),
+			Source:            request.GetSource(),
+			ExternalRequestId: request.GetExternalRequestId(),
+			RequestText:       request.GetRequestText(),
+			CreatedAt:         request.GetCreatedAt(),
+		})
+	}
+
+	return &reservationpb.GetReservationRequestsResponse{
+		Status:   &reservationpb.Status{HttpStatus: 200, HttpMessage: "Reservation requests retrieved successfully"},
+		Requests: requests,
 	}, nil
 }
 

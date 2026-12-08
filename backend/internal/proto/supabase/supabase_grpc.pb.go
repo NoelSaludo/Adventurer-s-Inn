@@ -19,26 +19,27 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	SupabaseService_GetTraveler_FullMethodName      = "/SupabaseService/GetTraveler"
-	SupabaseService_CreateTraveler_FullMethodName   = "/SupabaseService/CreateTraveler"
-	SupabaseService_UpdateTraveler_FullMethodName   = "/SupabaseService/UpdateTraveler"
-	SupabaseService_DeleteTraveler_FullMethodName   = "/SupabaseService/DeleteTraveler"
-	SupabaseService_GetManager_FullMethodName       = "/SupabaseService/GetManager"
-	SupabaseService_CreateManager_FullMethodName    = "/SupabaseService/CreateManager"
-	SupabaseService_UpdateManager_FullMethodName    = "/SupabaseService/UpdateManager"
-	SupabaseService_DeleteManager_FullMethodName    = "/SupabaseService/DeleteManager"
-	SupabaseService_GetProperty_FullMethodName      = "/SupabaseService/GetProperty"
-	SupabaseService_CreateProperty_FullMethodName   = "/SupabaseService/CreateProperty"
-	SupabaseService_UpdateProperty_FullMethodName   = "/SupabaseService/UpdateProperty"
-	SupabaseService_DeleteProperty_FullMethodName   = "/SupabaseService/DeleteProperty"
-	SupabaseService_GetRentedProp_FullMethodName    = "/SupabaseService/GetRentedProp"
-	SupabaseService_CreateRentedProp_FullMethodName = "/SupabaseService/CreateRentedProp"
-	SupabaseService_UpdateRentedProp_FullMethodName = "/SupabaseService/UpdateRentedProp"
-	SupabaseService_DeleteRentedProp_FullMethodName = "/SupabaseService/DeleteRentedProp"
-	SupabaseService_GetPayment_FullMethodName       = "/SupabaseService/GetPayment"
-	SupabaseService_CreatePayment_FullMethodName    = "/SupabaseService/CreatePayment"
-	SupabaseService_UpdatePayment_FullMethodName    = "/SupabaseService/UpdatePayment"
-	SupabaseService_DeletePayment_FullMethodName    = "/SupabaseService/DeletePayment"
+	SupabaseService_GetTraveler_FullMethodName            = "/SupabaseService/GetTraveler"
+	SupabaseService_CreateTraveler_FullMethodName         = "/SupabaseService/CreateTraveler"
+	SupabaseService_UpdateTraveler_FullMethodName         = "/SupabaseService/UpdateTraveler"
+	SupabaseService_DeleteTraveler_FullMethodName         = "/SupabaseService/DeleteTraveler"
+	SupabaseService_GetManager_FullMethodName             = "/SupabaseService/GetManager"
+	SupabaseService_CreateManager_FullMethodName          = "/SupabaseService/CreateManager"
+	SupabaseService_UpdateManager_FullMethodName          = "/SupabaseService/UpdateManager"
+	SupabaseService_DeleteManager_FullMethodName          = "/SupabaseService/DeleteManager"
+	SupabaseService_GetProperty_FullMethodName            = "/SupabaseService/GetProperty"
+	SupabaseService_CreateProperty_FullMethodName         = "/SupabaseService/CreateProperty"
+	SupabaseService_UpdateProperty_FullMethodName         = "/SupabaseService/UpdateProperty"
+	SupabaseService_DeleteProperty_FullMethodName         = "/SupabaseService/DeleteProperty"
+	SupabaseService_GetRentedProp_FullMethodName          = "/SupabaseService/GetRentedProp"
+	SupabaseService_GetReservationRequests_FullMethodName = "/SupabaseService/GetReservationRequests"
+	SupabaseService_CreateRentedProp_FullMethodName       = "/SupabaseService/CreateRentedProp"
+	SupabaseService_UpdateRentedProp_FullMethodName       = "/SupabaseService/UpdateRentedProp"
+	SupabaseService_DeleteRentedProp_FullMethodName       = "/SupabaseService/DeleteRentedProp"
+	SupabaseService_GetPayment_FullMethodName             = "/SupabaseService/GetPayment"
+	SupabaseService_CreatePayment_FullMethodName          = "/SupabaseService/CreatePayment"
+	SupabaseService_UpdatePayment_FullMethodName          = "/SupabaseService/UpdatePayment"
+	SupabaseService_DeletePayment_FullMethodName          = "/SupabaseService/DeletePayment"
 )
 
 // SupabaseServiceClient is the client API for SupabaseService service.
@@ -58,6 +59,7 @@ type SupabaseServiceClient interface {
 	UpdateProperty(ctx context.Context, in *Property, opts ...grpc.CallOption) (*PropertyMutationResponse, error)
 	DeleteProperty(ctx context.Context, in *PropertyID, opts ...grpc.CallOption) (*PropertyMutationResponse, error)
 	GetRentedProp(ctx context.Context, in *RentedPropID, opts ...grpc.CallOption) (*GetRentedPropResponse, error)
+	GetReservationRequests(ctx context.Context, in *ReservationRequestsQuery, opts ...grpc.CallOption) (*GetReservationRequestsResponse, error)
 	CreateRentedProp(ctx context.Context, in *RentedProp, opts ...grpc.CallOption) (*RentedPropMutationResponse, error)
 	UpdateRentedProp(ctx context.Context, in *RentedProp, opts ...grpc.CallOption) (*RentedPropMutationResponse, error)
 	DeleteRentedProp(ctx context.Context, in *RentedPropID, opts ...grpc.CallOption) (*RentedPropMutationResponse, error)
@@ -205,6 +207,16 @@ func (c *supabaseServiceClient) GetRentedProp(ctx context.Context, in *RentedPro
 	return out, nil
 }
 
+func (c *supabaseServiceClient) GetReservationRequests(ctx context.Context, in *ReservationRequestsQuery, opts ...grpc.CallOption) (*GetReservationRequestsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetReservationRequestsResponse)
+	err := c.cc.Invoke(ctx, SupabaseService_GetReservationRequests_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *supabaseServiceClient) CreateRentedProp(ctx context.Context, in *RentedProp, opts ...grpc.CallOption) (*RentedPropMutationResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(RentedPropMutationResponse)
@@ -292,6 +304,7 @@ type SupabaseServiceServer interface {
 	UpdateProperty(context.Context, *Property) (*PropertyMutationResponse, error)
 	DeleteProperty(context.Context, *PropertyID) (*PropertyMutationResponse, error)
 	GetRentedProp(context.Context, *RentedPropID) (*GetRentedPropResponse, error)
+	GetReservationRequests(context.Context, *ReservationRequestsQuery) (*GetReservationRequestsResponse, error)
 	CreateRentedProp(context.Context, *RentedProp) (*RentedPropMutationResponse, error)
 	UpdateRentedProp(context.Context, *RentedProp) (*RentedPropMutationResponse, error)
 	DeleteRentedProp(context.Context, *RentedPropID) (*RentedPropMutationResponse, error)
@@ -347,6 +360,9 @@ func (UnimplementedSupabaseServiceServer) DeleteProperty(context.Context, *Prope
 }
 func (UnimplementedSupabaseServiceServer) GetRentedProp(context.Context, *RentedPropID) (*GetRentedPropResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetRentedProp not implemented")
+}
+func (UnimplementedSupabaseServiceServer) GetReservationRequests(context.Context, *ReservationRequestsQuery) (*GetReservationRequestsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetReservationRequests not implemented")
 }
 func (UnimplementedSupabaseServiceServer) CreateRentedProp(context.Context, *RentedProp) (*RentedPropMutationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateRentedProp not implemented")
@@ -624,6 +640,24 @@ func _SupabaseService_GetRentedProp_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SupabaseService_GetReservationRequests_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReservationRequestsQuery)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SupabaseServiceServer).GetReservationRequests(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SupabaseService_GetReservationRequests_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SupabaseServiceServer).GetReservationRequests(ctx, req.(*ReservationRequestsQuery))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SupabaseService_CreateRentedProp_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(RentedProp)
 	if err := dec(in); err != nil {
@@ -808,6 +842,10 @@ var SupabaseService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetRentedProp",
 			Handler:    _SupabaseService_GetRentedProp_Handler,
+		},
+		{
+			MethodName: "GetReservationRequests",
+			Handler:    _SupabaseService_GetReservationRequests_Handler,
 		},
 		{
 			MethodName: "CreateRentedProp",

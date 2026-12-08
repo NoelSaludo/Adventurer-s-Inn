@@ -9,6 +9,7 @@ package main
 import (
 	model "adventurers-inn.com/m/internal/model"
 	supabase "github.com/supabase-community/supabase-go"
+	"strconv"
 )
 
 type supabaseRepository struct {
@@ -138,6 +139,18 @@ func (r *supabaseRepository) GetRentedProperty(uuid string) (*model.RentedProper
 		return nil, nil
 	}
 	return rentedProperties[0], nil
+}
+
+func (r *supabaseRepository) ListReservationRequests(reservationID int64) ([]model.ReservationRequestDB, error) {
+	requests := []model.ReservationRequestDB{}
+	_, err := r.client.From("reservation_requests").
+		Select("id,reservation_id,source,external_request_id,request_text,created_at", "", false).
+		Eq("reservation_id", strconv.FormatInt(reservationID, 10)).
+		ExecuteTo(&requests)
+	if err != nil {
+		return nil, err
+	}
+	return requests, nil
 }
 
 func (r *supabaseRepository) CreateRentedProperty(rentedProperty model.RentedPropertyDB) (int32, error) {

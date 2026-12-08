@@ -10,10 +10,15 @@ import (
 	"log"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
+	reservationpb "adventurers-inn.com/m/internal/proto/reservation"
 	"github.com/gin-gonic/gin"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 var (
@@ -27,6 +32,14 @@ type Store interface {
 	Create(ctx context.Context, table string, values map[string]any) (json.RawMessage, error)
 	Update(ctx context.Context, table, idColumn, id string, values map[string]any) (json.RawMessage, error)
 	Delete(ctx context.Context, table, idColumn, id string) error
+}
+
+type reservationRequestClient interface {
+	GetReservationRequests(
+		ctx context.Context,
+		in *reservationpb.GetReservationRequestsRequest,
+		opts ...grpc.CallOption,
+	) (*reservationpb.GetReservationRequestsResponse, error)
 }
 
 type fieldSpec struct {
@@ -63,9 +76,137 @@ var managers = resource{
 	},
 }
 
-func RegisterRoutes(routes gin.IRoutes, store Store) {
+func RegisterRoutes(routes gin.IRoutes, store Store, reservationService reservationRequestClient) {
 	registerResource(routes, store, tourists)
 	registerResource(routes, store, managers)
+	registerPropertyList(routes, store)
+	registerReservationList(routes, store)
+	registerReservationRequestList(routes, reservationService)
+}
+
+func registerPropertyList(routes gin.IRoutes, store Store) {
+	routes.GET("/properties", func(c *gin.Context) {
+		var isRented *bool
+		if value := c.Query("is_rented"); value != "" {
+			parsed, err := strconv.ParseBool(value)
+			if err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "is_rented must be a boolean"})
+				return
+			}
+			isRented = &parsed
+		}
+
+		result, err := store.List(c.Request.Context(), "properties")
+		if err != nil {
+			writeStoreError(c, "properties", "list", err)
+			return
+		}
+		if isRented != nil || strings.TrimSpace(c.Query("type")) != "" {
+			result, err = filterProperties(result, isRented, c.Query("type"))
+			if err != nil {
+				writeStoreError(c, "properties", "filter", err)
+				return
+			}
+		}
+		c.Data(http.StatusOK, "application/json; charset=utf-8", result)
+	})
+}
+
+func filterProperties(data json.RawMessage, isRented *bool, propertyType string) (json.RawMessage, error) {
+	var properties []map[string]json.RawMessage
+	if err := json.Unmarshal(data, &properties); err != nil {
+		return nil, fmt.Errorf("decode property list: %w", err)
+	}
+
+	propertyType = strings.TrimSpace(propertyType)
+	filtered := make([]map[string]json.RawMessage, 0, len(properties))
+	for _, property := range properties {
+		if isRented != nil {
+			var availability bool
+			if err := json.Unmarshal(property["availability"], &availability); err != nil {
+				return nil, fmt.Errorf("decode property availability: %w", err)
+			}
+			if *isRented == availability {
+				continue
+			}
+		}
+
+		if propertyType != "" {
+			var currentType string
+			if err := json.Unmarshal(property["type"], &currentType); err != nil {
+				continue
+			}
+			if !strings.EqualFold(strings.TrimSpace(currentType), propertyType) {
+				continue
+			}
+		}
+
+		filtered = append(filtered, property)
+	}
+
+	result, err := json.Marshal(filtered)
+	if err != nil {
+		return nil, fmt.Errorf("encode filtered property list: %w", err)
+	}
+	return result, nil
+}
+
+func registerReservationList(routes gin.IRoutes, store Store) {
+	routes.GET("/reservations", func(c *gin.Context) {
+		result, err := store.List(c.Request.Context(), "rented_properties")
+		if err != nil {
+			writeStoreError(c, "reservations", "list", err)
+			return
+		}
+		c.Data(http.StatusOK, "application/json; charset=utf-8", result)
+	})
+}
+
+func registerReservationRequestList(routes gin.IRoutes, reservationService reservationRequestClient) {
+	handler := func(c *gin.Context) {
+		reservationID, ok := readID(c)
+		if !ok {
+			return
+		}
+		if reservationService == nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "reservation service is unavailable"})
+			return
+		}
+
+		response, err := reservationService.GetReservationRequests(
+			c.Request.Context(),
+			&reservationpb.GetReservationRequestsRequest{ReservationId: reservationID},
+		)
+		if err != nil {
+			switch status.Code(err) {
+			case codes.InvalidArgument:
+				c.JSON(http.StatusBadRequest, gin.H{"error": "invalid reservation id"})
+			case codes.NotFound:
+				c.JSON(http.StatusNotFound, gin.H{"error": "reservation not found"})
+			default:
+				log.Printf("gateway: reservation requests lookup failed: %v", err)
+				c.JSON(http.StatusBadGateway, gin.H{"error": "reservation service request failed"})
+			}
+			return
+		}
+		if response == nil || response.GetStatus() == nil {
+			log.Printf("gateway: reservation service returned no status for request lookup")
+			c.JSON(http.StatusBadGateway, gin.H{"error": "reservation service returned an invalid response"})
+			return
+		}
+		if response.GetStatus().GetHttpStatus() != http.StatusOK {
+			httpStatus := int(response.GetStatus().GetHttpStatus())
+			if httpStatus < 400 || httpStatus > 599 {
+				httpStatus = http.StatusBadGateway
+			}
+			c.JSON(httpStatus, gin.H{"error": response.GetStatus().GetHttpMessage()})
+			return
+		}
+		c.JSON(http.StatusOK, response.GetRequests())
+	}
+
+	routes.GET("/reservation-requests/:id", handler)
+	routes.GET("/reservations/:id/requests", handler)
 }
 
 func registerResource(routes gin.IRoutes, store Store, definition resource) {

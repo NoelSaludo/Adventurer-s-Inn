@@ -1,0 +1,153 @@
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { getAuthenticatedProperties } from "@/lib/manager-data";
+import type { PropertyRow } from "@/lib/supabase/database.types";
+import { createClient } from "@/lib/supabase/server";
+
+const propertyTypes = ["hotel room", "bedspace", "apartment"] as const;
+
+async function signOut() {
+  "use server";
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect("/login");
+}
+
+export default async function PropertiesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string; type?: string }>;
+}) {
+  await connection();
+  const supabase = await createClient();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) redirect("/login");
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError || !session || session.user.id !== user.id) redirect("/login");
+
+  const params = await searchParams;
+  const status = params.status === "available" || params.status === "rented" ? params.status : "all";
+  const selectedType = propertyTypes.find((type) => type === params.type);
+  const { properties, error } = await getAuthenticatedProperties(session.access_token, {
+    ...(status !== "all" && { isRented: status === "rented" }),
+    ...(selectedType && { type: selectedType }),
+  });
+  const managerName = typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : "Manager";
+  const nav = [
+    ["Overview", "/dashboard"],
+    ["Properties", "/properties"],
+    ["Reservations", "/reservations"],
+    ["Channel sync", "/channel-sync"],
+    ["API access", "/api-access"],
+    ["Activity log", "/activity-log"],
+  ] as const;
+
+  return (
+    <main className="manager-app">
+      <aside className="manager-sidebar">
+        <div className="manager-brand">
+          <span><img src="/icons/circle-x.svg" alt="" /></span>
+          <b>Adventurer&apos;s Inn</b>
+        </div>
+        <div className="property-switcher"><b>Manager workspace</b></div>
+        <nav className="manager-nav">
+          {nav.map(([label, href], index) => (
+            <a href={href} className={index === 1 ? "selected" : ""} key={href}>{label}</a>
+          ))}
+        </nav>
+      </aside>
+
+      <section className="manager-workspace">
+        <header className="workspace-header">
+          <span>Workspace / Properties</span>
+          <div>
+            <b>{managerName}</b>
+            <form action={signOut}><button className="workspace-logout">Sign out</button></form>
+          </div>
+        </header>
+
+        <div className="workspace-content">
+          <div className="section-hero">
+            <div>
+              <small>MANAGER WORKSPACE</small>
+              <h1>Properties</h1>
+              <p>Browse properties and filter by availability and property type.</p>
+            </div>
+          </div>
+
+          <section className="panel property-list">
+            <div className="panel-heading">
+              <h2>All properties</h2>
+              {properties && <span className="coming-soon">{properties.length} listed</span>}
+            </div>
+            <form method="get" action="/properties" className="property-filters">
+              <label>
+                Availability
+                <select name="status" defaultValue={status}>
+                  <option value="all">All properties</option>
+                  <option value="available">Available</option>
+                  <option value="rented">Rented</option>
+                </select>
+              </label>
+              <label>
+                Property type
+                <select name="type" defaultValue={selectedType ?? ""}>
+                  <option value="">All types</option>
+                  {propertyTypes.map((type) => (
+                    <option value={type} key={type}>{capitalize(type)}</option>
+                  ))}
+                </select>
+              </label>
+              <button className="availability-button" type="submit">Apply filters</button>
+            </form>
+
+            {error
+              ? <p className="property-list-message" role="alert">{error}</p>
+              : properties?.length
+                ? <PropertyResults properties={properties} />
+                : <p className="property-list-message">{status === "all" && !selectedType ? "No properties are available to this manager account." : "No properties match the selected filters."}</p>}
+          </section>
+        </div>
+        <footer className="workspace-footer">Adventurer&apos;s Inn · Philippine hospitality, thoughtfully managed.</footer>
+      </section>
+    </main>
+  );
+}
+
+function PropertyResults({ properties }: { properties: PropertyRow[] }) {
+  return (
+    <div className="property-list-items">
+      {properties.map((property) => (
+        <article className="property-list-item" key={property.property_id}>
+          <div className="property-list-heading">
+            <div>
+              <h3>{property.title}</h3>
+              <p>{property.address}</p>
+            </div>
+            <span className={`source-tag ${property.availability ? "direct" : ""}`}>
+              {property.availability ? "Available" : "Rented"}
+            </span>
+          </div>
+          {property.description && <p className="property-description">{property.description}</p>}
+          <div className="property-list-details">
+            {property.type && <span>{capitalize(property.type)}</span>}
+            <span>{formatRate(property.rate)} <small>per night</small></span>
+            <span>{property.occupancy} occupied</span>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+function formatRate(rate: number): string {
+  return new Intl.NumberFormat("en-PH", {
+    style: "currency",
+    currency: "PHP",
+    maximumFractionDigits: 2,
+  }).format(rate);
+}
+
+function capitalize(value: string): string {
+  return value.replace(/\b\w/g, (letter) => letter.toUpperCase());
+}

@@ -33,7 +33,11 @@ func (s *SupabaseStore) List(ctx context.Context, table string) (json.RawMessage
 	if err != nil {
 		return nil, err
 	}
-	data, _, err := client.From(table).Select("*", "", false).Execute()
+	columns := "*"
+	if table == "properties" {
+		columns = "property_id,manager_id,type,title,description,address,rate,amenities,availability,occupancy,tp_reference,image_url,created_at"
+	}
+	data, _, err := client.From(table).Select(columns, "", false).Execute()
 	if err != nil {
 		return nil, err
 	}

@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	reservationpb "adventurers-inn.com/m/internal/proto/reservation"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -9,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"google.golang.org/grpc"
 )
 
 type memoryStore struct {
@@ -17,8 +19,10 @@ type memoryStore struct {
 
 func newMemoryStore() *memoryStore {
 	return &memoryStore{records: map[string]map[string]map[string]any{
-		"travelers": {},
-		"managers":  {},
+		"travelers":         {},
+		"managers":          {},
+		"properties":        {},
+		"rented_properties": {},
 	}}
 }
 
@@ -85,8 +89,23 @@ func cloneValues(values map[string]any) map[string]any {
 func newTestRouter(store Store) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
-	RegisterRoutes(router, store)
+	RegisterRoutes(router, store, nil)
 	return router
+}
+
+type reservationRequestServiceStub struct {
+	response *reservationpb.GetReservationRequestsResponse
+	err      error
+	request  *reservationpb.GetReservationRequestsRequest
+}
+
+func (s *reservationRequestServiceStub) GetReservationRequests(
+	_ context.Context,
+	request *reservationpb.GetReservationRequestsRequest,
+	_ ...grpc.CallOption,
+) (*reservationpb.GetReservationRequestsResponse, error) {
+	s.request = request
+	return s.response, s.err
 }
 
 func performRequest(router http.Handler, method, path, body string) *httptest.ResponseRecorder {
@@ -177,6 +196,103 @@ func TestManagerRoutesAndInputValidation(t *testing.T) {
 	}
 }
 
+func TestPropertyCollectionList(t *testing.T) {
+	store := newMemoryStore()
+	store.records["properties"]["property-id"] = map[string]any{
+		"property_id":  "property-id",
+		"title":        "Test property",
+		"address":      "1 Test Street",
+		"availability": false,
+		"type":         "Apartment",
+	}
+	store.records["properties"]["available-id"] = map[string]any{
+		"property_id":  "available-id",
+		"title":        "Available property",
+		"availability": true,
+		"type":         "Hotel room",
+	}
+	router := newTestRouter(store)
+
+	response := performRequest(router, http.MethodGet, "/properties", "")
+	if response.Code != http.StatusOK {
+		t.Fatalf("GET /properties status = %d, want %d: %s", response.Code, http.StatusOK, response.Body)
+	}
+	if !strings.Contains(response.Body.String(), "Test property") {
+		t.Fatalf("GET /properties response = %s, expected property row", response.Body)
+	}
+
+	filtered := performRequest(router, http.MethodGet, "/properties?is_rented=true&type=apartment", "")
+	if filtered.Code != http.StatusOK || !strings.Contains(filtered.Body.String(), "property-id") || strings.Contains(filtered.Body.String(), "available-id") {
+		t.Fatalf("filtered GET /properties response = %d %s", filtered.Code, filtered.Body)
+	}
+
+	invalidFilter := performRequest(router, http.MethodGet, "/properties?is_rented=maybe", "")
+	if invalidFilter.Code != http.StatusBadRequest {
+		t.Fatalf("invalid property filter status = %d, want %d", invalidFilter.Code, http.StatusBadRequest)
+	}
+}
+
+func TestReservationCollectionList(t *testing.T) {
+	store := newMemoryStore()
+	store.records["rented_properties"]["reservation-id"] = map[string]any{
+		"rent_id":     "reservation-id",
+		"property_id": 12,
+		"traveler_id": 34,
+		"checkin_at":  "2026-12-10T14:00:00Z",
+		"checkout_at": "2026-12-12T10:00:00Z",
+	}
+	router := newTestRouter(store)
+
+	response := performRequest(router, http.MethodGet, "/reservations", "")
+	if response.Code != http.StatusOK {
+		t.Fatalf("GET /reservations status = %d, want %d: %s", response.Code, http.StatusOK, response.Body)
+	}
+	if !strings.Contains(response.Body.String(), "reservation-id") {
+		t.Fatalf("GET /reservations response = %s, expected reservation row", response.Body)
+	}
+}
+
+func TestReservationRequestsRoute(t *testing.T) {
+	const reservationID = "123e4567-e89b-12d3-a456-426614174000"
+	service := &reservationRequestServiceStub{
+		response: &reservationpb.GetReservationRequestsResponse{
+			Status: &reservationpb.Status{HttpStatus: http.StatusOK},
+			Requests: []*reservationpb.ReservationRequest{{
+				Id:            4,
+				ReservationId: 12,
+				Source:        "Booking.com",
+				RequestText:   "Late check-in",
+				CreatedAt:     "2026-12-08T10:00:00Z",
+			}},
+		},
+	}
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	RegisterRoutes(router, newMemoryStore(), service)
+
+	response := performRequest(router, http.MethodGet, "/reservation-requests/"+reservationID, "")
+	if response.Code != http.StatusOK {
+		t.Fatalf("GET reservation-requests status = %d, want %d: %s", response.Code, http.StatusOK, response.Body)
+	}
+	if service.request == nil || service.request.GetReservationId() != reservationID {
+		t.Fatalf("reservation service received request %#v, want reservation ID %q", service.request, reservationID)
+	}
+	if !strings.Contains(response.Body.String(), "Late check-in") ||
+		!strings.Contains(response.Body.String(), "Booking.com") {
+		t.Fatalf("GET reservation requests response = %s", response.Body)
+	}
+
+	legacy := performRequest(router, http.MethodGet, "/reservations/"+reservationID+"/requests", "")
+	if legacy.Code != http.StatusOK {
+		t.Fatalf("GET legacy reservation requests status = %d, want %d", legacy.Code, http.StatusOK)
+	}
+
+	invalid := performRequest(router, http.MethodGet, "/reservation-requests/not-a-uuid", "")
+	if invalid.Code != http.StatusBadRequest {
+		t.Fatalf("invalid reservation request status = %d, want %d", invalid.Code, http.StatusBadRequest)
+	}
+}
+
 func TestSupabaseAuthMiddleware(t *testing.T) {
 	const userID = "0c3f6a8b-1234-4567-89ab-0123456789ab"
 	authServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -251,5 +367,29 @@ func TestSupabaseStoreForwardsBearerToken(t *testing.T) {
 	}
 	if string(result) != "[]" {
 		t.Fatalf("list managers response = %q, want []", result)
+	}
+}
+
+func TestSupabaseStorePropertyListIncludesType(t *testing.T) {
+	const selectedColumns = "property_id,manager_id,type,title,description,address,rate,amenities,availability,occupancy,tp_reference,image_url,created_at"
+	postgrestServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/rest/v1/properties" {
+			t.Errorf("request path = %q, want /rest/v1/properties", r.URL.Path)
+		}
+		if selected := r.URL.Query().Get("select"); selected != selectedColumns {
+			t.Errorf("selected columns = %q, want %q", selected, selectedColumns)
+		}
+		_, _ = w.Write([]byte(`[{"property_id":"00000000-0000-4000-8000-000000000001","type":"apartment"}]`))
+	}))
+	defer postgrestServer.Close()
+
+	store := NewSupabaseStore(postgrestServer.URL, "test-api-key")
+	ctx := context.WithValue(context.Background(), bearerTokenContextKey{}, "manager-token")
+	result, err := store.List(ctx, "properties")
+	if err != nil {
+		t.Fatalf("list properties: %v", err)
+	}
+	if !strings.Contains(string(result), `"type":"apartment"`) {
+		t.Fatalf("property list response = %q, expected type column", result)
 	}
 }

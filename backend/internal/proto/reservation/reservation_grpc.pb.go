@@ -19,10 +19,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ReservationService_GetReservation_FullMethodName    = "/reservation.ReservationService/GetReservation"
-	ReservationService_CreateReservation_FullMethodName = "/reservation.ReservationService/CreateReservation"
-	ReservationService_UpdateReservation_FullMethodName = "/reservation.ReservationService/UpdateReservation"
-	ReservationService_CancelReservation_FullMethodName = "/reservation.ReservationService/CancelReservation"
+	ReservationService_GetReservation_FullMethodName         = "/reservation.ReservationService/GetReservation"
+	ReservationService_GetReservationRequests_FullMethodName = "/reservation.ReservationService/GetReservationRequests"
+	ReservationService_CreateReservation_FullMethodName      = "/reservation.ReservationService/CreateReservation"
+	ReservationService_UpdateReservation_FullMethodName      = "/reservation.ReservationService/UpdateReservation"
+	ReservationService_CancelReservation_FullMethodName      = "/reservation.ReservationService/CancelReservation"
 )
 
 // ReservationServiceClient is the client API for ReservationService service.
@@ -30,6 +31,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ReservationServiceClient interface {
 	GetReservation(ctx context.Context, in *GetReservationRequest, opts ...grpc.CallOption) (*ReservationResponse, error)
+	GetReservationRequests(ctx context.Context, in *GetReservationRequestsRequest, opts ...grpc.CallOption) (*GetReservationRequestsResponse, error)
 	CreateReservation(ctx context.Context, in *CreateReservationRequest, opts ...grpc.CallOption) (*ReservationMutationResponse, error)
 	UpdateReservation(ctx context.Context, in *UpdateReservationRequest, opts ...grpc.CallOption) (*ReservationMutationResponse, error)
 	CancelReservation(ctx context.Context, in *CancelReservationRequest, opts ...grpc.CallOption) (*ReservationMutationResponse, error)
@@ -47,6 +49,16 @@ func (c *reservationServiceClient) GetReservation(ctx context.Context, in *GetRe
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ReservationResponse)
 	err := c.cc.Invoke(ctx, ReservationService_GetReservation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *reservationServiceClient) GetReservationRequests(ctx context.Context, in *GetReservationRequestsRequest, opts ...grpc.CallOption) (*GetReservationRequestsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetReservationRequestsResponse)
+	err := c.cc.Invoke(ctx, ReservationService_GetReservationRequests_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -88,6 +100,7 @@ func (c *reservationServiceClient) CancelReservation(ctx context.Context, in *Ca
 // for forward compatibility.
 type ReservationServiceServer interface {
 	GetReservation(context.Context, *GetReservationRequest) (*ReservationResponse, error)
+	GetReservationRequests(context.Context, *GetReservationRequestsRequest) (*GetReservationRequestsResponse, error)
 	CreateReservation(context.Context, *CreateReservationRequest) (*ReservationMutationResponse, error)
 	UpdateReservation(context.Context, *UpdateReservationRequest) (*ReservationMutationResponse, error)
 	CancelReservation(context.Context, *CancelReservationRequest) (*ReservationMutationResponse, error)
@@ -103,6 +116,9 @@ type UnimplementedReservationServiceServer struct{}
 
 func (UnimplementedReservationServiceServer) GetReservation(context.Context, *GetReservationRequest) (*ReservationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetReservation not implemented")
+}
+func (UnimplementedReservationServiceServer) GetReservationRequests(context.Context, *GetReservationRequestsRequest) (*GetReservationRequestsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetReservationRequests not implemented")
 }
 func (UnimplementedReservationServiceServer) CreateReservation(context.Context, *CreateReservationRequest) (*ReservationMutationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateReservation not implemented")
@@ -148,6 +164,24 @@ func _ReservationService_GetReservation_Handler(srv interface{}, ctx context.Con
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ReservationServiceServer).GetReservation(ctx, req.(*GetReservationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ReservationService_GetReservationRequests_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetReservationRequestsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReservationServiceServer).GetReservationRequests(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReservationService_GetReservationRequests_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReservationServiceServer).GetReservationRequests(ctx, req.(*GetReservationRequestsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -216,6 +250,10 @@ var ReservationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetReservation",
 			Handler:    _ReservationService_GetReservation_Handler,
+		},
+		{
+			MethodName: "GetReservationRequests",
+			Handler:    _ReservationService_GetReservationRequests_Handler,
 		},
 		{
 			MethodName: "CreateReservation",

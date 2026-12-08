@@ -1,0 +1,7 @@
+reservation_id,source,external_request_id,request_text,created_at
+14,Booking.com,mock-booking-0001,"Our flight arrives late; please arrange check-in after 10 PM.",2026-12-01T10:00:00Z
+14,Booking.com,mock-booking-0002,"Please let us know if early check-in is available.",2026-12-02T10:00:00Z
+14,Airbnb,mock-airbnb-0001,"Could you provide a baby cot and high chair?",2026-12-03T10:00:00Z
+15,Airbnb,mock-airbnb-0002,"We are bringing a small dog; please confirm the pet policy.",2026-12-04T10:00:00Z
+15,Expedia,mock-expedia-0001,"Please prepare a quiet room away from the street.",2026-12-05T10:00:00Z
+15,Expedia,mock-expedia-0002,"We will arrive by car; is parking available?",2026-12-06T10:00:00Z

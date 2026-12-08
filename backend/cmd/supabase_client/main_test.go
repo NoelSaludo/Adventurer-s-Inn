@@ -1,16 +1,158 @@
 package main
 
 import (
+	"context"
 	"fmt"
+	"net"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
 	db "adventurers-inn.com/m/internal/database"
+	"adventurers-inn.com/m/internal/model"
+	pb "adventurers-inn.com/m/internal/proto/supabase"
 	"github.com/google/uuid"
 	"github.com/joho/godotenv"
 	"github.com/supabase-community/supabase-go"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/test/bufconn"
 )
+
+type reservationRequestRepositoryStub struct {
+	travelerRepository
+	requests    []model.ReservationRequestDB
+	reservation *model.RentedPropertyDB
+}
+
+func (r reservationRequestRepositoryStub) GetRentedProperty(string) (*model.RentedPropertyDB, error) {
+	return r.reservation, nil
+}
+
+func (r reservationRequestRepositoryStub) ListReservationRequests(int64) ([]model.ReservationRequestDB, error) {
+	return r.requests, nil
+}
+
+func TestGetReservationRequestsMapsRepositoryRows(t *testing.T) {
+	createdAt := time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
+	server := NewSupabaseServer(reservationRequestRepositoryStub{
+		requests: []model.ReservationRequestDB{{
+			ID:                8,
+			ReservationID:     42,
+			Source:            "Booking.com",
+			ExternalRequestID: "external-8",
+			RequestText:       "Late check-in",
+			CreatedAt:         createdAt,
+		}},
+	})
+
+	response, err := server.GetReservationRequests(
+		context.Background(),
+		&pb.ReservationRequestsQuery{ReservationId: 42},
+	)
+	if err != nil {
+		t.Fatalf("GetReservationRequests() error = %v", err)
+	}
+	if response.GetStatus().GetHttpStatus() != 200 || len(response.GetRequests()) != 1 {
+		t.Fatalf("unexpected response: %#v", response)
+	}
+	request := response.GetRequests()[0]
+	if request.GetId() != 8 || request.GetReservationId() != 42 ||
+		request.GetRequestText() != "Late check-in" ||
+		request.GetCreatedAt() != "2026-12-08T10:00:00Z" {
+		t.Fatalf("unexpected mapped request: %#v", request)
+	}
+}
+
+func TestGetRentedPropRPCIsImplemented(t *testing.T) {
+	const reservationID = "123e4567-e89b-12d3-a456-426614174000"
+	listener := bufconn.Listen(1 << 20)
+	server := grpc.NewServer()
+	pb.RegisterSupabaseServiceServer(server, NewSupabaseServer(reservationRequestRepositoryStub{
+		reservation: &model.RentedPropertyDB{
+			Id:     42,
+			RentId: uuid.MustParse(reservationID),
+		},
+	}))
+	go func() {
+		_ = server.Serve(listener)
+	}()
+	t.Cleanup(server.Stop)
+
+	connection, err := grpc.NewClient(
+		"passthrough:///bufnet",
+		grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) {
+			return listener.Dial()
+		}),
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		t.Fatalf("create gRPC client: %v", err)
+	}
+	t.Cleanup(func() { _ = connection.Close() })
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	response, err := pb.NewSupabaseServiceClient(connection).GetRentedProp(
+		ctx,
+		&pb.RentedPropID{Val: reservationID},
+	)
+	if err != nil {
+		t.Fatalf("GetRentedProp RPC error = %v", err)
+	}
+	if response.GetStatus().GetHttpStatus() != 200 || len(response.GetRentedProps()) != 1 ||
+		response.GetRentedProps()[0].GetDatabaseId() != 42 {
+		t.Fatalf("unexpected GetRentedProp response: %#v", response)
+	}
+}
+
+func TestSupabaseRepositoryResolvesReservationDatabaseID(t *testing.T) {
+	const reservationID = "123e4567-e89b-12d3-a456-426614174000"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/rest/v1/rented_properties" || r.URL.Query().Get("rent_id") != "eq."+reservationID {
+			t.Errorf("unexpected reservation query: %s?%s", r.URL.Path, r.URL.RawQuery)
+		}
+		_, _ = w.Write([]byte(`[{"id":42,"rent_id":"` + reservationID + `","property_id":7,"traveler_id":11,"rented_at":"2026-12-08T10:00:00Z","checkin_at":"2026-12-10T10:00:00Z","checkout_at":"2026-12-11T10:00:00Z","created_at":"2026-12-08T10:00:00Z"}]`))
+	}))
+	defer server.Close()
+
+	client, err := supabase.NewClient(server.URL, "test-key", nil)
+	if err != nil {
+		t.Fatalf("create Supabase client: %v", err)
+	}
+	reservation, err := newSupabaseRepository(client).GetRentedProperty(reservationID)
+	if err != nil {
+		t.Fatalf("GetRentedProperty() error = %v", err)
+	}
+	if reservation.Id != 42 || reservation.RentId.String() != reservationID {
+		t.Fatalf("unexpected reservation row: %#v", reservation)
+	}
+}
+
+func TestSupabaseRepositoryListsReservationRequests(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/rest/v1/reservation_requests" ||
+			r.URL.Query().Get("reservation_id") != "eq.42" {
+			t.Errorf("unexpected request query: %s?%s", r.URL.Path, r.URL.RawQuery)
+		}
+		_, _ = w.Write([]byte(`[{"id":8,"reservation_id":42,"source":"Booking.com","external_request_id":"external-8","request_text":"Late check-in","created_at":"2026-12-08T10:00:00Z"}]`))
+	}))
+	defer server.Close()
+
+	client, err := supabase.NewClient(server.URL, "test-key", nil)
+	if err != nil {
+		t.Fatalf("create Supabase client: %v", err)
+	}
+	requests, err := newSupabaseRepository(client).ListReservationRequests(42)
+	if err != nil {
+		t.Fatalf("ListReservationRequests() error = %v", err)
+	}
+	if len(requests) != 1 || requests[0].ID != 8 || requests[0].RequestText != "Late check-in" {
+		t.Fatalf("unexpected request rows: %#v", requests)
+	}
+}
 
 func TestSupabaseCRUD(t *testing.T) {
 	client := testSupabaseClient(t)

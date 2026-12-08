@@ -157,6 +157,186 @@ func (x *GetReservationRequest) GetId() string {
 	return ""
 }
 
+type GetReservationRequestsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ReservationId string                 `protobuf:"bytes,1,opt,name=reservation_id,json=reservationId,proto3" json:"reservation_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetReservationRequestsRequest) Reset() {
+	*x = GetReservationRequestsRequest{}
+	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetReservationRequestsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetReservationRequestsRequest) ProtoMessage() {}
+
+func (x *GetReservationRequestsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetReservationRequestsRequest.ProtoReflect.Descriptor instead.
+func (*GetReservationRequestsRequest) Descriptor() ([]byte, []int) {
+	return file_internal_proto_reservation_reservation_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GetReservationRequestsRequest) GetReservationId() string {
+	if x != nil {
+		return x.ReservationId
+	}
+	return ""
+}
+
+type ReservationRequest struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Id                int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	ReservationId     int64                  `protobuf:"varint,2,opt,name=reservation_id,json=reservationId,proto3" json:"reservation_id,omitempty"`
+	Source            string                 `protobuf:"bytes,3,opt,name=source,proto3" json:"source,omitempty"`
+	ExternalRequestId string                 `protobuf:"bytes,4,opt,name=external_request_id,json=externalRequestId,proto3" json:"external_request_id,omitempty"`
+	RequestText       string                 `protobuf:"bytes,5,opt,name=request_text,json=requestText,proto3" json:"request_text,omitempty"`
+	CreatedAt         string                 `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *ReservationRequest) Reset() {
+	*x = ReservationRequest{}
+	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReservationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReservationRequest) ProtoMessage() {}
+
+func (x *ReservationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReservationRequest.ProtoReflect.Descriptor instead.
+func (*ReservationRequest) Descriptor() ([]byte, []int) {
+	return file_internal_proto_reservation_reservation_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ReservationRequest) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *ReservationRequest) GetReservationId() int64 {
+	if x != nil {
+		return x.ReservationId
+	}
+	return 0
+}
+
+func (x *ReservationRequest) GetSource() string {
+	if x != nil {
+		return x.Source
+	}
+	return ""
+}
+
+func (x *ReservationRequest) GetExternalRequestId() string {
+	if x != nil {
+		return x.ExternalRequestId
+	}
+	return ""
+}
+
+func (x *ReservationRequest) GetRequestText() string {
+	if x != nil {
+		return x.RequestText
+	}
+	return ""
+}
+
+func (x *ReservationRequest) GetCreatedAt() string {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return ""
+}
+
+type GetReservationRequestsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        *Status                `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	Requests      []*ReservationRequest  `protobuf:"bytes,2,rep,name=requests,proto3" json:"requests,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetReservationRequestsResponse) Reset() {
+	*x = GetReservationRequestsResponse{}
+	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetReservationRequestsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetReservationRequestsResponse) ProtoMessage() {}
+
+func (x *GetReservationRequestsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetReservationRequestsResponse.ProtoReflect.Descriptor instead.
+func (*GetReservationRequestsResponse) Descriptor() ([]byte, []int) {
+	return file_internal_proto_reservation_reservation_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetReservationRequestsResponse) GetStatus() *Status {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
+func (x *GetReservationRequestsResponse) GetRequests() []*ReservationRequest {
+	if x != nil {
+		return x.Requests
+	}
+	return nil
+}
+
 type CreateReservationRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -170,7 +350,7 @@ type CreateReservationRequest struct {
 
 func (x *CreateReservationRequest) Reset() {
 	*x = CreateReservationRequest{}
-	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[2]
+	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -182,7 +362,7 @@ func (x *CreateReservationRequest) String() string {
 func (*CreateReservationRequest) ProtoMessage() {}
 
 func (x *CreateReservationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[2]
+	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -195,7 +375,7 @@ func (x *CreateReservationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateReservationRequest.ProtoReflect.Descriptor instead.
 func (*CreateReservationRequest) Descriptor() ([]byte, []int) {
-	return file_internal_proto_reservation_reservation_proto_rawDescGZIP(), []int{2}
+	return file_internal_proto_reservation_reservation_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *CreateReservationRequest) GetId() string {
@@ -246,7 +426,7 @@ type UpdateReservationRequest struct {
 
 func (x *UpdateReservationRequest) Reset() {
 	*x = UpdateReservationRequest{}
-	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[3]
+	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -258,7 +438,7 @@ func (x *UpdateReservationRequest) String() string {
 func (*UpdateReservationRequest) ProtoMessage() {}
 
 func (x *UpdateReservationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[3]
+	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -271,7 +451,7 @@ func (x *UpdateReservationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateReservationRequest.ProtoReflect.Descriptor instead.
 func (*UpdateReservationRequest) Descriptor() ([]byte, []int) {
-	return file_internal_proto_reservation_reservation_proto_rawDescGZIP(), []int{3}
+	return file_internal_proto_reservation_reservation_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *UpdateReservationRequest) GetId() string {
@@ -318,7 +498,7 @@ type CancelReservationRequest struct {
 
 func (x *CancelReservationRequest) Reset() {
 	*x = CancelReservationRequest{}
-	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[4]
+	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -330,7 +510,7 @@ func (x *CancelReservationRequest) String() string {
 func (*CancelReservationRequest) ProtoMessage() {}
 
 func (x *CancelReservationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[4]
+	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -343,7 +523,7 @@ func (x *CancelReservationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelReservationRequest.ProtoReflect.Descriptor instead.
 func (*CancelReservationRequest) Descriptor() ([]byte, []int) {
-	return file_internal_proto_reservation_reservation_proto_rawDescGZIP(), []int{4}
+	return file_internal_proto_reservation_reservation_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CancelReservationRequest) GetId() string {
@@ -363,7 +543,7 @@ type Status struct {
 
 func (x *Status) Reset() {
 	*x = Status{}
-	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[5]
+	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -375,7 +555,7 @@ func (x *Status) String() string {
 func (*Status) ProtoMessage() {}
 
 func (x *Status) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[5]
+	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -388,7 +568,7 @@ func (x *Status) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Status.ProtoReflect.Descriptor instead.
 func (*Status) Descriptor() ([]byte, []int) {
-	return file_internal_proto_reservation_reservation_proto_rawDescGZIP(), []int{5}
+	return file_internal_proto_reservation_reservation_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *Status) GetHttpStatus() int32 {
@@ -415,7 +595,7 @@ type ReservationResponse struct {
 
 func (x *ReservationResponse) Reset() {
 	*x = ReservationResponse{}
-	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[6]
+	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -427,7 +607,7 @@ func (x *ReservationResponse) String() string {
 func (*ReservationResponse) ProtoMessage() {}
 
 func (x *ReservationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[6]
+	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -440,7 +620,7 @@ func (x *ReservationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReservationResponse.ProtoReflect.Descriptor instead.
 func (*ReservationResponse) Descriptor() ([]byte, []int) {
-	return file_internal_proto_reservation_reservation_proto_rawDescGZIP(), []int{6}
+	return file_internal_proto_reservation_reservation_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ReservationResponse) GetStatus() *Status {
@@ -467,7 +647,7 @@ type ReservationMutationResponse struct {
 
 func (x *ReservationMutationResponse) Reset() {
 	*x = ReservationMutationResponse{}
-	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[7]
+	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -479,7 +659,7 @@ func (x *ReservationMutationResponse) String() string {
 func (*ReservationMutationResponse) ProtoMessage() {}
 
 func (x *ReservationMutationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[7]
+	mi := &file_internal_proto_reservation_reservation_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -492,7 +672,7 @@ func (x *ReservationMutationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReservationMutationResponse.ProtoReflect.Descriptor instead.
 func (*ReservationMutationResponse) Descriptor() ([]byte, []int) {
-	return file_internal_proto_reservation_reservation_proto_rawDescGZIP(), []int{7}
+	return file_internal_proto_reservation_reservation_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ReservationMutationResponse) GetStatus() *Status {
@@ -527,7 +707,20 @@ const file_internal_proto_reservation_reservation_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\a \x01(\tR\tcreatedAt\"'\n" +
 	"\x15GetReservationRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\xae\x01\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"F\n" +
+	"\x1dGetReservationRequestsRequest\x12%\n" +
+	"\x0ereservation_id\x18\x01 \x01(\tR\rreservationId\"\xd5\x01\n" +
+	"\x12ReservationRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12%\n" +
+	"\x0ereservation_id\x18\x02 \x01(\x03R\rreservationId\x12\x16\n" +
+	"\x06source\x18\x03 \x01(\tR\x06source\x12.\n" +
+	"\x13external_request_id\x18\x04 \x01(\tR\x11externalRequestId\x12!\n" +
+	"\frequest_text\x18\x05 \x01(\tR\vrequestText\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\x06 \x01(\tR\tcreatedAt\"\x8a\x01\n" +
+	"\x1eGetReservationRequestsResponse\x12+\n" +
+	"\x06status\x18\x01 \x01(\v2\x13.reservation.StatusR\x06status\x12;\n" +
+	"\brequests\x18\x02 \x03(\v2\x1f.reservation.ReservationRequestR\brequests\"\xae\x01\n" +
 	"\x18CreateReservationRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\vproperty_id\x18\x02 \x01(\x05R\n" +
@@ -557,9 +750,10 @@ const file_internal_proto_reservation_reservation_proto_rawDesc = "" +
 	"\vreservation\x18\x02 \x01(\v2\x18.reservation.ReservationR\vreservation\"Z\n" +
 	"\x1bReservationMutationResponse\x12+\n" +
 	"\x06status\x18\x01 \x01(\v2\x13.reservation.StatusR\x06status\x12\x0e\n" +
-	"\x02id\x18\x02 \x01(\tR\x02id2\x9e\x03\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id2\x91\x04\n" +
 	"\x12ReservationService\x12V\n" +
-	"\x0eGetReservation\x12\".reservation.GetReservationRequest\x1a .reservation.ReservationResponse\x12d\n" +
+	"\x0eGetReservation\x12\".reservation.GetReservationRequest\x1a .reservation.ReservationResponse\x12q\n" +
+	"\x16GetReservationRequests\x12*.reservation.GetReservationRequestsRequest\x1a+.reservation.GetReservationRequestsResponse\x12d\n" +
 	"\x11CreateReservation\x12%.reservation.CreateReservationRequest\x1a(.reservation.ReservationMutationResponse\x12d\n" +
 	"\x11UpdateReservation\x12%.reservation.UpdateReservationRequest\x1a(.reservation.ReservationMutationResponse\x12d\n" +
 	"\x11CancelReservation\x12%.reservation.CancelReservationRequest\x1a(.reservation.ReservationMutationResponseB@Z>adventurers-inn.com/m/internal/proto/reservation;reservationpbb\x06proto3"
@@ -576,34 +770,41 @@ func file_internal_proto_reservation_reservation_proto_rawDescGZIP() []byte {
 	return file_internal_proto_reservation_reservation_proto_rawDescData
 }
 
-var file_internal_proto_reservation_reservation_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_internal_proto_reservation_reservation_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_internal_proto_reservation_reservation_proto_goTypes = []any{
-	(*Reservation)(nil),                 // 0: reservation.Reservation
-	(*GetReservationRequest)(nil),       // 1: reservation.GetReservationRequest
-	(*CreateReservationRequest)(nil),    // 2: reservation.CreateReservationRequest
-	(*UpdateReservationRequest)(nil),    // 3: reservation.UpdateReservationRequest
-	(*CancelReservationRequest)(nil),    // 4: reservation.CancelReservationRequest
-	(*Status)(nil),                      // 5: reservation.Status
-	(*ReservationResponse)(nil),         // 6: reservation.ReservationResponse
-	(*ReservationMutationResponse)(nil), // 7: reservation.ReservationMutationResponse
+	(*Reservation)(nil),                    // 0: reservation.Reservation
+	(*GetReservationRequest)(nil),          // 1: reservation.GetReservationRequest
+	(*GetReservationRequestsRequest)(nil),  // 2: reservation.GetReservationRequestsRequest
+	(*ReservationRequest)(nil),             // 3: reservation.ReservationRequest
+	(*GetReservationRequestsResponse)(nil), // 4: reservation.GetReservationRequestsResponse
+	(*CreateReservationRequest)(nil),       // 5: reservation.CreateReservationRequest
+	(*UpdateReservationRequest)(nil),       // 6: reservation.UpdateReservationRequest
+	(*CancelReservationRequest)(nil),       // 7: reservation.CancelReservationRequest
+	(*Status)(nil),                         // 8: reservation.Status
+	(*ReservationResponse)(nil),            // 9: reservation.ReservationResponse
+	(*ReservationMutationResponse)(nil),    // 10: reservation.ReservationMutationResponse
 }
 var file_internal_proto_reservation_reservation_proto_depIdxs = []int32{
-	5, // 0: reservation.ReservationResponse.status:type_name -> reservation.Status
-	0, // 1: reservation.ReservationResponse.reservation:type_name -> reservation.Reservation
-	5, // 2: reservation.ReservationMutationResponse.status:type_name -> reservation.Status
-	1, // 3: reservation.ReservationService.GetReservation:input_type -> reservation.GetReservationRequest
-	2, // 4: reservation.ReservationService.CreateReservation:input_type -> reservation.CreateReservationRequest
-	3, // 5: reservation.ReservationService.UpdateReservation:input_type -> reservation.UpdateReservationRequest
-	4, // 6: reservation.ReservationService.CancelReservation:input_type -> reservation.CancelReservationRequest
-	6, // 7: reservation.ReservationService.GetReservation:output_type -> reservation.ReservationResponse
-	7, // 8: reservation.ReservationService.CreateReservation:output_type -> reservation.ReservationMutationResponse
-	7, // 9: reservation.ReservationService.UpdateReservation:output_type -> reservation.ReservationMutationResponse
-	7, // 10: reservation.ReservationService.CancelReservation:output_type -> reservation.ReservationMutationResponse
-	7, // [7:11] is the sub-list for method output_type
-	3, // [3:7] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	8,  // 0: reservation.GetReservationRequestsResponse.status:type_name -> reservation.Status
+	3,  // 1: reservation.GetReservationRequestsResponse.requests:type_name -> reservation.ReservationRequest
+	8,  // 2: reservation.ReservationResponse.status:type_name -> reservation.Status
+	0,  // 3: reservation.ReservationResponse.reservation:type_name -> reservation.Reservation
+	8,  // 4: reservation.ReservationMutationResponse.status:type_name -> reservation.Status
+	1,  // 5: reservation.ReservationService.GetReservation:input_type -> reservation.GetReservationRequest
+	2,  // 6: reservation.ReservationService.GetReservationRequests:input_type -> reservation.GetReservationRequestsRequest
+	5,  // 7: reservation.ReservationService.CreateReservation:input_type -> reservation.CreateReservationRequest
+	6,  // 8: reservation.ReservationService.UpdateReservation:input_type -> reservation.UpdateReservationRequest
+	7,  // 9: reservation.ReservationService.CancelReservation:input_type -> reservation.CancelReservationRequest
+	9,  // 10: reservation.ReservationService.GetReservation:output_type -> reservation.ReservationResponse
+	4,  // 11: reservation.ReservationService.GetReservationRequests:output_type -> reservation.GetReservationRequestsResponse
+	10, // 12: reservation.ReservationService.CreateReservation:output_type -> reservation.ReservationMutationResponse
+	10, // 13: reservation.ReservationService.UpdateReservation:output_type -> reservation.ReservationMutationResponse
+	10, // 14: reservation.ReservationService.CancelReservation:output_type -> reservation.ReservationMutationResponse
+	10, // [10:15] is the sub-list for method output_type
+	5,  // [5:10] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_internal_proto_reservation_reservation_proto_init() }
@@ -617,7 +818,7 @@ func file_internal_proto_reservation_reservation_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_internal_proto_reservation_reservation_proto_rawDesc), len(file_internal_proto_reservation_reservation_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

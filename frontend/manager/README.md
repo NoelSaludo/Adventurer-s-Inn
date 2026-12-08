@@ -53,3 +53,9 @@ Update any existing `app_metadata.manager_id`-based policy to use the email clai
 Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local` using the values from your Supabase project, then run `npm install` and `npm run dev`. Open `http://localhost:3000/login`.
 
 The client does not create accounts, set metadata, or bypass RLS. The dashboard sends the Supabase session access token to the Go gateway as a bearer token. Set `MANAGER_GATEWAY_URL` in the manager server environment when the gateway is not available at `http://localhost:8080`. The gateway validates each token with Supabase Auth and forwards it to PostgREST so the existing RLS policy remains in effect.
+
+Authenticated Go gateway requests are centralized in `lib/manager-data.ts`. Use `managerApi.get`, `managerApi.post`, `managerApi.put`, and `managerApi.delete` with the access token and a gateway path. GET, POST, and PUT parse JSON responses; DELETE accepts the gateway's `204 No Content` response. The module sets the bearer token, serializes request bodies as JSON, disables caching, and throws `ManagerApiError` for unsuccessful HTTP responses.
+
+The manager property list uses the authenticated `GET /properties` gateway endpoint. Property rows are returned according to the caller's Supabase row-level security policies. The `/properties` route supports `is_rented` (`true` selects rows whose `availability` is false) and `type` query parameters for filtering. Restart or redeploy the Go gateway after updating its routes so the running server includes `GET /properties`.
+
+The reservations list uses the authenticated `GET /reservations` endpoint, which returns rows from `rented_properties` subject to the same RLS policies. Channel sync currently has no backend records or endpoint, so its page reports that integration as unavailable instead of displaying sample connections. Rooms and Availability are not currently exposed as manager routes.

@@ -6,6 +6,7 @@ option go_package = "adventurers-inn.com/m/internal/proto/reservation;reservatio
 
 service ReservationService {
   rpc GetReservation(GetReservationRequest) returns (ReservationResponse);
+  rpc GetReservationRequests(GetReservationRequestsRequest) returns (GetReservationRequestsResponse);
   rpc CreateReservation(CreateReservationRequest) returns (ReservationMutationResponse);
   rpc UpdateReservation(UpdateReservationRequest) returns (ReservationMutationResponse);
   rpc CancelReservation(CancelReservationRequest) returns (ReservationMutationResponse);
@@ -23,6 +24,24 @@ message Reservation {
 
 message GetReservationRequest {
   string id = 1;
+}
+
+message GetReservationRequestsRequest {
+  string reservation_id = 1;
+}
+
+message ReservationRequest {
+  int64 id = 1;
+  int64 reservation_id = 2;
+  string source = 3;
+  string external_request_id = 4;
+  string request_text = 5;
+  string created_at = 6;
+}
+
+message GetReservationRequestsResponse {
+  Status status = 1;
+  repeated ReservationRequest requests = 2;
 }
 
 message CreateReservationRequest {
