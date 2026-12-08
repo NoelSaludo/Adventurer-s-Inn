@@ -25,8 +25,21 @@ function ManagerLoginForm() {
     if (!isManagerUuid(normalizedId)) { setError("Enter a valid manager UUID."); return; }
     if (!password) { setError("Enter your password."); return; }
     setLoading(true);
-    const { error: authError } = await createClient().auth.signInWithPassword({ email: managerEmailFromUuid(normalizedId), password });
-    if (authError) { setError(INVALID_MANAGER_CREDENTIALS); setLoading(false); return; }
+    const supabase = createClient();
+    const { data, error: authError } = await supabase.auth.signInWithPassword({ email: managerEmailFromUuid(normalizedId), password });
+    if (authError) {
+      setError(INVALID_MANAGER_CREDENTIALS);
+      setLoading(false);
+      return;
+    }
+
+    const authenticatedManagerId = data.user?.app_metadata?.manager_id;
+    if (typeof authenticatedManagerId !== "string" || authenticatedManagerId.toLowerCase() !== normalizedId.toLowerCase()) {
+      await supabase.auth.signOut();
+      setError("This account is not configured for manager access. Contact an administrator.");
+      setLoading(false);
+      return;
+    }
     router.replace(searchParams.get("next") || "/dashboard");
     router.refresh();
   }

@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,31 +10,54 @@ import (
 )
 
 type SupabaseStore struct {
-	client *supabase.Client
+	url string
+	key string
 }
 
-func NewSupabaseStore(client *supabase.Client) *SupabaseStore {
-	return &SupabaseStore{client: client}
+func NewSupabaseStore(url, key string) *SupabaseStore {
+	return &SupabaseStore{url: url, key: key}
 }
 
-func (s *SupabaseStore) List(table string) (json.RawMessage, error) {
-	data, _, err := s.client.From(table).Select("*", "", false).Execute()
+func (s *SupabaseStore) clientFor(ctx context.Context) (*supabase.Client, error) {
+	token := bearerTokenFromContext(ctx)
+	if token == "" {
+		return nil, errors.New("missing authenticated user token")
+	}
+	return supabase.NewClient(s.url, s.key, &supabase.ClientOptions{
+		Headers: map[string]string{"Authorization": "Bearer " + token},
+	})
+}
+
+func (s *SupabaseStore) List(ctx context.Context, table string) (json.RawMessage, error) {
+	client, err := s.clientFor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	data, _, err := client.From(table).Select("*", "", false).Execute()
 	if err != nil {
 		return nil, err
 	}
 	return json.RawMessage(data), nil
 }
 
-func (s *SupabaseStore) Get(table, idColumn, id string) (json.RawMessage, error) {
-	data, _, err := s.client.From(table).Select("*", "", false).Eq(idColumn, id).Execute()
+func (s *SupabaseStore) Get(ctx context.Context, table, idColumn, id string) (json.RawMessage, error) {
+	client, err := s.clientFor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	data, _, err := client.From(table).Select("*", "", false).Eq(idColumn, id).Execute()
 	if err != nil {
 		return nil, err
 	}
 	return firstRow(data)
 }
 
-func (s *SupabaseStore) Create(table string, values map[string]any) (json.RawMessage, error) {
-	data, _, err := s.client.From(table).Insert(values, false, "", "representation", "").Execute()
+func (s *SupabaseStore) Create(ctx context.Context, table string, values map[string]any) (json.RawMessage, error) {
+	client, err := s.clientFor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	data, _, err := client.From(table).Insert(values, false, "", "representation", "").Execute()
 	if err != nil {
 		return nil, err
 	}
@@ -44,16 +68,24 @@ func (s *SupabaseStore) Create(table string, values map[string]any) (json.RawMes
 	return row, err
 }
 
-func (s *SupabaseStore) Update(table, idColumn, id string, values map[string]any) (json.RawMessage, error) {
-	data, _, err := s.client.From(table).Update(values, "representation", "").Eq(idColumn, id).Execute()
+func (s *SupabaseStore) Update(ctx context.Context, table, idColumn, id string, values map[string]any) (json.RawMessage, error) {
+	client, err := s.clientFor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	data, _, err := client.From(table).Update(values, "representation", "").Eq(idColumn, id).Execute()
 	if err != nil {
 		return nil, err
 	}
 	return firstRow(data)
 }
 
-func (s *SupabaseStore) Delete(table, idColumn, id string) error {
-	data, _, err := s.client.From(table).Delete("representation", "").Eq(idColumn, id).Execute()
+func (s *SupabaseStore) Delete(ctx context.Context, table, idColumn, id string) error {
+	client, err := s.clientFor(ctx)
+	if err != nil {
+		return err
+	}
+	data, _, err := client.From(table).Delete("representation", "").Eq(idColumn, id).Execute()
 	if err != nil {
 		return err
 	}

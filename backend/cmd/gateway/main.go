@@ -25,8 +25,9 @@ import (
 func main() {
 	flag.Parse()
 
-	supabaseClient, err := supabase.NewClient(os.Getenv("SUPABASE_URL"), os.Getenv("SUPABASE_KEY"), nil)
-	if err != nil {
+	supabaseURL := os.Getenv("SUPABASE_URL")
+	supabaseKey := os.Getenv("SUPABASE_KEY")
+	if _, err := supabase.NewClient(supabaseURL, supabaseKey, nil); err != nil {
 		log.Fatalf("gateway: initialize Supabase client: %v", err)
 	}
 
@@ -40,8 +41,6 @@ func main() {
 	// Create a new Gin router
 	router := gin.Default()
 
-	gatewayapi.RegisterRoutes(router, gatewayapi.NewSupabaseStore(supabaseClient))
-
 	router.GET("/health", func(c *gin.Context) {
 		ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
 		defer cancel()
@@ -54,6 +53,9 @@ func main() {
 
 		c.JSON(http.StatusOK, gin.H{"status": status.GetStatus()})
 	})
+
+	api := router.Group("/", gatewayapi.SupabaseAuthMiddleware(supabaseURL, supabaseKey))
+	gatewayapi.RegisterRoutes(api, gatewayapi.NewSupabaseStore(supabaseURL, supabaseKey))
 
 	if err := router.Run("localhost:8080"); err != nil {
 		log.Fatalf("gateway: %v", err)

@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -21,7 +22,7 @@ func newMemoryStore() *memoryStore {
 	}}
 }
 
-func (s *memoryStore) List(table string) (json.RawMessage, error) {
+func (s *memoryStore) List(_ context.Context, table string) (json.RawMessage, error) {
 	rows := make([]map[string]any, 0, len(s.records[table]))
 	for _, row := range s.records[table] {
 		rows = append(rows, row)
@@ -30,7 +31,7 @@ func (s *memoryStore) List(table string) (json.RawMessage, error) {
 	return data, err
 }
 
-func (s *memoryStore) Get(table, idColumn, id string) (json.RawMessage, error) {
+func (s *memoryStore) Get(_ context.Context, table, idColumn, id string) (json.RawMessage, error) {
 	row, ok := s.records[table][id]
 	if !ok {
 		return nil, ErrNotFound
@@ -39,7 +40,7 @@ func (s *memoryStore) Get(table, idColumn, id string) (json.RawMessage, error) {
 	return data, err
 }
 
-func (s *memoryStore) Create(table string, values map[string]any) (json.RawMessage, error) {
+func (s *memoryStore) Create(_ context.Context, table string, values map[string]any) (json.RawMessage, error) {
 	row := cloneValues(values)
 	idColumn := "manager_id"
 	if table == "travelers" {
@@ -54,7 +55,7 @@ func (s *memoryStore) Create(table string, values map[string]any) (json.RawMessa
 	return data, err
 }
 
-func (s *memoryStore) Update(table, idColumn, id string, values map[string]any) (json.RawMessage, error) {
+func (s *memoryStore) Update(_ context.Context, table, idColumn, id string, values map[string]any) (json.RawMessage, error) {
 	if _, ok := s.records[table][id]; !ok {
 		return nil, ErrNotFound
 	}
@@ -65,7 +66,7 @@ func (s *memoryStore) Update(table, idColumn, id string, values map[string]any) 
 	return data, err
 }
 
-func (s *memoryStore) Delete(table, idColumn, id string) error {
+func (s *memoryStore) Delete(_ context.Context, table, idColumn, id string) error {
 	if _, ok := s.records[table][id]; !ok {
 		return ErrNotFound
 	}
@@ -173,5 +174,82 @@ func TestManagerRoutesAndInputValidation(t *testing.T) {
 	invalidID := performRequest(router, http.MethodGet, "/managers/not-a-uuid", "")
 	if invalidID.Code != http.StatusBadRequest {
 		t.Fatalf("invalid id status = %d, want %d", invalidID.Code, http.StatusBadRequest)
+	}
+}
+
+func TestSupabaseAuthMiddleware(t *testing.T) {
+	const userID = "0c3f6a8b-1234-4567-89ab-0123456789ab"
+	authServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/auth/v1/user" || r.Header.Get("apikey") != "test-api-key" {
+			t.Errorf("unexpected auth verification request: %s %v", r.URL.Path, r.Header)
+		}
+		if r.Header.Get("Authorization") != "Bearer valid-token" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":"` + userID + `"}`))
+	}))
+	defer authServer.Close()
+
+	router := gin.New()
+	router.GET("/protected", SupabaseAuthMiddleware(authServer.URL, "test-api-key"), func(c *gin.Context) {
+		userID, ok := AuthenticatedUserID(c)
+		if !ok || bearerTokenFromContext(c.Request.Context()) != "valid-token" {
+			c.AbortWithStatus(http.StatusInternalServerError)
+			return
+		}
+		c.String(http.StatusOK, userID)
+	})
+
+	missingToken := httptest.NewRecorder()
+	router.ServeHTTP(missingToken, httptest.NewRequest(http.MethodGet, "/protected", nil))
+	if missingToken.Code != http.StatusUnauthorized {
+		t.Fatalf("missing token status = %d, want %d", missingToken.Code, http.StatusUnauthorized)
+	}
+
+	invalidRequest := httptest.NewRequest(http.MethodGet, "/protected", nil)
+	invalidRequest.Header.Set("Authorization", "Bearer invalid-token")
+	invalidToken := httptest.NewRecorder()
+	router.ServeHTTP(invalidToken, invalidRequest)
+	if invalidToken.Code != http.StatusUnauthorized {
+		t.Fatalf("invalid token status = %d, want %d", invalidToken.Code, http.StatusUnauthorized)
+	}
+
+	validRequest := httptest.NewRequest(http.MethodGet, "/protected", nil)
+	validRequest.Header.Set("Authorization", "Bearer valid-token")
+	validToken := httptest.NewRecorder()
+	router.ServeHTTP(validToken, validRequest)
+	if validToken.Code != http.StatusOK || validToken.Body.String() != userID {
+		t.Fatalf("valid token response = %d %q", validToken.Code, validToken.Body.String())
+	}
+}
+
+func TestSupabaseStoreForwardsBearerToken(t *testing.T) {
+	postgrestServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/rest/v1/managers" {
+			t.Errorf("request path = %q, want /rest/v1/managers", r.URL.Path)
+		}
+		if r.Header.Get("Authorization") != "Bearer manager-token" {
+			t.Errorf("authorization = %q, want the manager bearer token", r.Header.Get("Authorization"))
+		}
+		if r.Header.Get("apikey") != "test-api-key" {
+			t.Errorf("apikey = %q, want the configured API key", r.Header.Get("apikey"))
+		}
+		_, _ = w.Write([]byte("[]"))
+	}))
+	defer postgrestServer.Close()
+
+	store := NewSupabaseStore(postgrestServer.URL, "test-api-key")
+	if _, err := store.List(context.Background(), "managers"); err == nil {
+		t.Fatal("list managers without an authenticated token succeeded")
+	}
+	ctx := context.WithValue(context.Background(), bearerTokenContextKey{}, "manager-token")
+	result, err := store.List(ctx, "managers")
+	if err != nil {
+		t.Fatalf("list managers: %v", err)
+	}
+	if string(result) != "[]" {
+		t.Fatalf("list managers response = %q, want []", result)
 	}
 }

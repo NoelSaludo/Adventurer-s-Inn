@@ -41,10 +41,8 @@ The manager client uses Supabase Auth with a UUID-first login experience. The UU
 
 `<manager_uuid>@manager.adventurers-inn.internal`
 
-Managers never enter or see that synthetic email. Login uses only the public Supabase URL and anon key; no service-role key belongs in this application.
+Managers never enter or see that synthetic email. Login uses only the public Supabase URL and publishable key; no service-role key belongs in this application. Provisioning is a separate trusted operation. An administrator/backend must first create the existing `managers` row (`manager_id`, `first_name`, `last_name`, `created_at`), create the Supabase Auth user using the synthetic email and assigned password, and set trusted Auth `app_metadata.manager_id` to the same UUID. RLS should allow a manager to select only the row whose `manager_id` matches `auth.jwt()->'app_metadata'->>'manager_id'`.
 
-Copy `.env.example` to `.env.local`, fill in the public Supabase values, then run `npm install` and `npm run dev`. Open `http://localhost:3000/login`.
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local` using the values from your Supabase project, then run `npm install` and `npm run dev`. Open `http://localhost:3000/login`.
 
-Provisioning is a separate trusted operation. An administrator/backend must first create the existing `managers` row (`manager_id`, `first_name`, `last_name`, `created_at`), create the Supabase Auth user using the synthetic email and assigned password, and set trusted Auth `app_metadata.manager_id` to the same UUID. RLS should allow a manager to select only the row whose `manager_id` matches `auth.jwt()->'app_metadata'->>'manager_id'`.
-
-The client does not create accounts, set metadata, or bypass RLS. The current gateway exposes CRUD routes but no authenticated login/session endpoint; gateway bearer-token integration is intentionally isolated until that contract is provided.
+The client does not create accounts, set metadata, or bypass RLS. The dashboard sends the Supabase session access token to the Go gateway as a bearer token. Set `MANAGER_GATEWAY_URL` in the manager server environment when the gateway is not available at `http://localhost:8080`. The gateway validates each token with Supabase Auth and forwards it to PostgREST so the existing RLS policy remains in effect.

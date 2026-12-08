@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
@@ -21,11 +22,11 @@ var (
 )
 
 type Store interface {
-	List(table string) (json.RawMessage, error)
-	Get(table, idColumn, id string) (json.RawMessage, error)
-	Create(table string, values map[string]any) (json.RawMessage, error)
-	Update(table, idColumn, id string, values map[string]any) (json.RawMessage, error)
-	Delete(table, idColumn, id string) error
+	List(ctx context.Context, table string) (json.RawMessage, error)
+	Get(ctx context.Context, table, idColumn, id string) (json.RawMessage, error)
+	Create(ctx context.Context, table string, values map[string]any) (json.RawMessage, error)
+	Update(ctx context.Context, table, idColumn, id string, values map[string]any) (json.RawMessage, error)
+	Delete(ctx context.Context, table, idColumn, id string) error
 }
 
 type fieldSpec struct {
@@ -69,7 +70,7 @@ func RegisterRoutes(routes gin.IRoutes, store Store) {
 
 func registerResource(routes gin.IRoutes, store Store, definition resource) {
 	routes.GET("/"+definition.collection, func(c *gin.Context) {
-		result, err := store.List(definition.table)
+		result, err := store.List(c.Request.Context(), definition.table)
 		if err != nil {
 			writeStoreError(c, definition.collection, "list", err)
 			return
@@ -92,7 +93,7 @@ func registerResource(routes gin.IRoutes, store Store, definition resource) {
 		values[definition.idColumn] = id
 		values["created_at"] = time.Now().UTC()
 
-		result, err := store.Create(definition.table, values)
+		result, err := store.Create(c.Request.Context(), definition.table, values)
 		if err != nil {
 			writeStoreError(c, definition.collection, "create", err)
 			return
@@ -106,7 +107,7 @@ func registerResource(routes gin.IRoutes, store Store, definition resource) {
 		if !ok {
 			return
 		}
-		result, err := store.Get(definition.table, definition.idColumn, id)
+		result, err := store.Get(c.Request.Context(), definition.table, definition.idColumn, id)
 		if errors.Is(err, ErrNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
 			return
@@ -128,7 +129,7 @@ func registerResource(routes gin.IRoutes, store Store, definition resource) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		result, err := store.Update(definition.table, definition.idColumn, id, values)
+		result, err := store.Update(c.Request.Context(), definition.table, definition.idColumn, id, values)
 		if errors.Is(err, ErrNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
 			return
@@ -145,7 +146,7 @@ func registerResource(routes gin.IRoutes, store Store, definition resource) {
 		if !ok {
 			return
 		}
-		err := store.Delete(definition.table, definition.idColumn, id)
+		err := store.Delete(c.Request.Context(), definition.table, definition.idColumn, id)
 		if errors.Is(err, ErrNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
 			return
