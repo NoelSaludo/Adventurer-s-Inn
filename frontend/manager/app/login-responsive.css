@@ -1,0 +1,30 @@
+@media (max-height: 720px) {
+  .auth-shell {
+    align-items: start;
+    padding-block: 16px;
+  }
+
+  .auth-card {
+    padding: 32px;
+  }
+
+  .auth-card .eyebrow {
+    margin-top: 18px;
+  }
+
+  .auth-card h1 {
+    font-size: 36px;
+  }
+
+  .auth-card .intro {
+    margin: 8px 0 20px;
+  }
+
+  .auth-card form {
+    gap: 12px;
+  }
+
+  .secure-note {
+    margin-top: 18px;
+  }
+}
