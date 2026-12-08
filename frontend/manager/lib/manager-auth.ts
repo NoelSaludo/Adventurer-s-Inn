@@ -6,6 +6,14 @@ export function isManagerUuid(value: string) {
   return UUID_PATTERN.test(value.trim());
 }
 
+export function managerUuidFromEmail(email: string | null | undefined) {
+  if (!email) return null;
+  const [managerUuid, domain, ...extra] = email.trim().split("@");
+  if (extra.length > 0 || domain?.toLowerCase() !== MANAGER_EMAIL_DOMAIN) return null;
+  const normalizedUuid = managerUuid.toLowerCase();
+  return isManagerUuid(normalizedUuid) ? normalizedUuid : null;
+}
+
 /** The synthetic identity is never shown to managers or stored in the client. */
 export function managerEmailFromUuid(managerUuid: string) {
   return `${managerUuid.trim().toLowerCase()}@${MANAGER_EMAIL_DOMAIN}`;

@@ -3,7 +3,7 @@
 import { FormEvent, Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { INVALID_MANAGER_CREDENTIALS, isManagerUuid, managerEmailFromUuid } from "@/lib/manager-auth";
+import { INVALID_MANAGER_CREDENTIALS, isManagerUuid, managerEmailFromUuid, managerUuidFromEmail } from "@/lib/manager-auth";
 
 function ManagerLoginForm() {
   const router = useRouter();
@@ -33,10 +33,10 @@ function ManagerLoginForm() {
       return;
     }
 
-    const authenticatedManagerId = data.user?.app_metadata?.manager_id;
-    if (typeof authenticatedManagerId !== "string" || authenticatedManagerId.toLowerCase() !== normalizedId.toLowerCase()) {
+    const authenticatedManagerId = managerUuidFromEmail(data.user?.email);
+    if (authenticatedManagerId !== normalizedId.toLowerCase()) {
       await supabase.auth.signOut();
-      setError("This account is not configured for manager access. Contact an administrator.");
+      setError("This account does not use a valid manager email. Contact an administrator.");
       setLoading(false);
       return;
     }

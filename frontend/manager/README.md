@@ -41,7 +41,14 @@ The manager client uses Supabase Auth with a UUID-first login experience. The UU
 
 `<manager_uuid>@manager.adventurers-inn.internal`
 
-Managers never enter or see that synthetic email. Login uses only the public Supabase URL and publishable key; no service-role key belongs in this application. Provisioning is a separate trusted operation. An administrator/backend must first create the existing `managers` row (`manager_id`, `first_name`, `last_name`, `created_at`), create the Supabase Auth user using the synthetic email and assigned password, and set trusted Auth `app_metadata.manager_id` to the same UUID. RLS should allow a manager to select only the row whose `manager_id` matches `auth.jwt()->'app_metadata'->>'manager_id'`.
+Managers never enter or see that synthetic email. The UUID in the authenticated email identifies the manager profile. Login uses only the public Supabase URL and publishable key; no service-role key belongs in this application. Provisioning is a separate trusted operation. An administrator/backend must create the existing `managers` row (`manager_id`, `first_name`, `last_name`, `created_at`) and the Supabase Auth user using the synthetic email and assigned password. The `managers` RLS policy should restrict reads to the authenticated manager, using this predicate:
+
+```sql
+manager_id::text = split_part(lower(auth.jwt() ->> 'email'), '@', 1)
+and split_part(lower(auth.jwt() ->> 'email'), '@', 2) = 'manager.adventurers-inn.internal'
+```
+
+Update any existing `app_metadata.manager_id`-based policy to use the email claim instead.
 
 Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local` using the values from your Supabase project, then run `npm install` and `npm run dev`. Open `http://localhost:3000/login`.
 

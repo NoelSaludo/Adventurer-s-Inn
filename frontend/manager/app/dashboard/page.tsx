@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getAuthenticatedManager } from "@/lib/manager-data";
+import { managerUuidFromEmail } from "@/lib/manager-auth";
 
 async function signOut() {
   "use server";
@@ -14,12 +15,14 @@ async function signOut() {
 export default async function ManagerDashboardPage() {
   await connection();
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-  const managerId = user.app_metadata?.manager_id;
-  if (typeof managerId !== "string") return <main className="dashboard-shell"><section className="dashboard-card"><h1>Manager profile unavailable</h1><p>Your authenticated account is missing its trusted manager mapping. Contact an administrator.</p><form action={signOut}><button className="outline-button">Sign out</button></form></section></main>;
-  const { manager, error } = await getAuthenticatedManager(supabase, managerId);
-  if (error || !manager) return <main className="dashboard-shell"><section className="dashboard-card"><h1>Manager profile unavailable</h1><p>We could not retrieve your manager record. Check the database relationship and RLS policy, then try again.</p><form action={signOut}><button className="outline-button">Sign out</button></form></section></main>;
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) redirect("/login");
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError || !session || session.user.id !== user.id) redirect("/login");
+  const managerId = managerUuidFromEmail(session.user.email);
+  if (!managerId) return <main className="dashboard-shell"><section className="dashboard-card"><h1>Manager profile unavailable</h1><p>Your authenticated account does not have a valid manager email. Contact an administrator.</p><form action={signOut}><button className="outline-button">Sign out</button></form></section></main>;
+  const { manager, error } = await getAuthenticatedManager(session.access_token, managerId);
+  if (error || !manager) return <main className="dashboard-shell"><section className="dashboard-card"><h1>Manager profile unavailable</h1><p>{error ?? "The manager API returned no manager record."}</p><form action={signOut}><button className="outline-button">Sign out</button></form></section></main>;
   const navItems = ["Overview", "Property", "Rooms", "Availability", "Reservations", "Channel sync", "API access", "Activity log"];
   const revenueBars = [112, 152, 134, 178, 160, 190, 184];
   const revenueDays = ["Fri", "Sat", "Sun", "Mon", "Tue", "Wed", "Thu"];
