@@ -1,18 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { getAuthenticatedProperties } from "@/lib/manager-data";
+import { getAuthenticatedManagerFromEmail, getAuthenticatedProperties } from "@/lib/manager-data";
 import type { PropertyRow } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
+import { ManagerAccountMenu } from "@/app/components/manager-account-menu";
 import PropertyDeleteButton from "./property-delete-button";
 import { propertyTypes } from "./property-types";
-
-async function signOut() {
-  "use server";
-  const supabase = await createClient();
-  await supabase.auth.signOut();
-  redirect("/login");
-}
 
 export default async function PropertiesPage({
   searchParams,
@@ -25,6 +19,11 @@ export default async function PropertiesPage({
   if (userError || !user) redirect("/login");
   const { data: { session }, error: sessionError } = await supabase.auth.getSession();
   if (sessionError || !session || session.user.id !== user.id) redirect("/login");
+  const { manager, error: managerError } = await getAuthenticatedManagerFromEmail(
+    session.access_token,
+    session.user.email,
+  );
+  if (!manager) throw new Error(managerError ?? "Manager profile is unavailable.");
 
   const params = await searchParams;
   const status = params.status === "available" || params.status === "rented" ? params.status : "all";
@@ -33,7 +32,7 @@ export default async function PropertiesPage({
     ...(status !== "all" && { isRented: status === "rented" }),
     ...(selectedType && { type: selectedType }),
   });
-  const managerName = typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : "Manager";
+  const managerName = `${manager.first_name} ${manager.last_name}`;
   const nav = [
     ["Overview", "/dashboard"],
     ["Properties", "/properties"],
@@ -61,10 +60,7 @@ export default async function PropertiesPage({
       <section className="manager-workspace">
         <header className="workspace-header">
           <span>Workspace / Properties</span>
-          <div>
-            <b>{managerName}</b>
-            <form action={signOut}><button className="workspace-logout">Sign out</button></form>
-          </div>
+          <ManagerAccountMenu name={managerName} />
         </header>
 
         <div className="workspace-content">

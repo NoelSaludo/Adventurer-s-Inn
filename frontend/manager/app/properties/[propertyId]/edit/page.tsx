@@ -2,17 +2,11 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
-import { getAuthenticatedProperty } from "@/lib/manager-data";
+import { getAuthenticatedManagerFromEmail, getAuthenticatedProperty } from "@/lib/manager-data";
 import { createClient } from "@/lib/supabase/server";
+import { ManagerAccountMenu } from "@/app/components/manager-account-menu";
 import PropertyCreateForm from "../../property-create-form";
 import { propertyTypes } from "../../property-types";
-
-async function signOut() {
-  "use server";
-  const supabase = await createClient();
-  await supabase.auth.signOut();
-  redirect("/login");
-}
 
 export default async function EditPropertyPage({
   params,
@@ -26,6 +20,11 @@ export default async function EditPropertyPage({
   if (userError || !user) redirect("/login");
   const { data: { session }, error: sessionError } = await supabase.auth.getSession();
   if (sessionError || !session || session.user.id !== user.id) redirect("/login");
+  const { manager, error: managerError } = await getAuthenticatedManagerFromEmail(
+    session.access_token,
+    session.user.email,
+  );
+  if (!manager) throw new Error(managerError ?? "Manager profile is unavailable.");
 
   const { property, error } = await getAuthenticatedProperty(session.access_token, propertyId);
   if (!property) {
@@ -35,7 +34,7 @@ export default async function EditPropertyPage({
     throw new Error(error ?? "Unable to load property.");
   }
 
-  const managerName = typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : "Manager";
+  const managerName = `${manager.first_name} ${manager.last_name}`;
   const nav = [
     ["Overview", "/dashboard"],
     ["Properties", "/properties"],
@@ -63,10 +62,7 @@ export default async function EditPropertyPage({
       <section className="manager-workspace">
         <header className="workspace-header">
           <span>Workspace / Properties / Edit property</span>
-          <div>
-            <b>{managerName}</b>
-            <form action={signOut}><button className="workspace-logout">Sign out</button></form>
-          </div>
+          <ManagerAccountMenu name={managerName} />
         </header>
 
         <div className="workspace-content">

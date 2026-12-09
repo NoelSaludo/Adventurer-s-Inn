@@ -1,0 +1,152 @@
+.manager-app {
+  align-items: flex-start;
+}
+
+.manager-sidebar {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+  min-height: 100vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.manager-workspace {
+  min-height: 100vh;
+}
+
+.workspace-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.manager-account-menu {
+  position: relative;
+  margin-left: auto;
+}
+
+.manager-account-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 10px 5px 5px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.manager-account-trigger:hover,
+.manager-account-trigger[aria-expanded="true"] {
+  border-color: var(--line);
+  background: var(--canvas);
+}
+
+.manager-account-trigger:focus-visible,
+.manager-account-logout:focus-visible {
+  outline: 3px solid rgba(23, 78, 69, .2);
+  outline-offset: 2px;
+}
+
+.manager-account-avatar {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--forest);
+  font-size: 13px;
+}
+
+.manager-account-name {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manager-account-chevron {
+  width: 8px;
+  height: 8px;
+  margin: -4px 2px 0 3px;
+  transform: rotate(45deg);
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+}
+
+.manager-account-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 40;
+  width: min(280px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 30px rgba(18, 57, 42, .16);
+}
+
+.manager-account-details {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-bottom: 14px;
+}
+
+.manager-account-label,
+.manager-account-details > span:last-child {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.manager-account-details strong {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.manager-account-logout {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid #e4c4c0;
+  border-radius: 8px;
+  background: #fff;
+  color: #a23c35;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.manager-account-logout:hover {
+  background: #fff1f0;
+}
+
+@media (max-width: 700px) {
+  .manager-app {
+    align-items: stretch;
+  }
+
+  .manager-sidebar {
+    position: relative;
+    top: auto;
+    align-self: auto;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .workspace-header > .manager-account-menu {
+    justify-content: flex-end;
+  }
+}

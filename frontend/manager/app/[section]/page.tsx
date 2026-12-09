@@ -5,6 +5,7 @@ import {
   getAuthenticatedReservationRequestPage,
   getAuthenticatedReservationRequests,
   getAuthenticatedReservations,
+  getAuthenticatedManagerFromEmail,
 } from "@/lib/manager-data";
 import type {
   ReservationRequestPage,
@@ -14,6 +15,7 @@ import type {
 import { createClient } from "@/lib/supabase/server";
 import { ReservationRequestsList } from "@/app/components/reservation-requests-list";
 import { ActivityLogTabs } from "@/app/components/activity-log-tabs";
+import { ManagerAccountMenu } from "@/app/components/manager-account-menu";
 
 export const instant = false;
 
@@ -49,13 +51,6 @@ const mockApiUsage = [
   { time: "Today, 9:51 AM", method: "POST", path: "/properties", status: "201 Created", duration: "204 ms" },
 ];
 
-async function signOut() {
-  "use server";
-  const supabase = await createClient();
-  await supabase.auth.signOut();
-  redirect("/login");
-}
-
 export default async function ManagerSectionPage({
   params,
   searchParams,
@@ -73,8 +68,14 @@ export default async function ManagerSectionPage({
   const supabase = await createClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) redirect("/login");
-
-  const managerName = typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : "Manager";
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError || !session || session.user.id !== user.id) redirect("/login");
+  const { manager, error: managerError } = await getAuthenticatedManagerFromEmail(
+    session.access_token,
+    session.user.email,
+  );
+  if (!manager) throw new Error(managerError ?? "Manager profile is unavailable.");
+  const managerName = `${manager.first_name} ${manager.last_name}`;
   let reservations: ReservationRow[] | null = null;
   let reservationError: string | null = null;
   let requestsByReservation: Record<string, { requests: ReservationRequestRow[] | null; error: string | null }> = {};
@@ -82,8 +83,6 @@ export default async function ManagerSectionPage({
   let reservationRequestPageError: string | null = null;
 
   if (section === "reservations") {
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !session || session.user.id !== user.id) redirect("/login");
     const result = await getAuthenticatedReservations(session.access_token);
     reservations = result.reservations;
     reservationError = result.error;
@@ -97,8 +96,6 @@ export default async function ManagerSectionPage({
       );
     }
   } else if (section === "activity-log") {
-    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError || !session || session.user.id !== user.id) redirect("/login");
     const page = typeof requestedPage === "string" ? requestedPage : "1";
     const sort = typeof requestedSort === "string" ? requestedSort : "desc";
     const result = await getAuthenticatedReservationRequestPage(session.access_token, page, sort);
@@ -127,10 +124,7 @@ export default async function ManagerSectionPage({
       <section className="manager-workspace">
         <header className="workspace-header">
           <span>Workspace / {current.label}</span>
-          <div>
-            <b>{managerName}</b>
-            <form action={signOut}><button className="workspace-logout">Sign out</button></form>
-          </div>
+          <ManagerAccountMenu name={managerName} />
         </header>
 
         <div className="workspace-content">

@@ -6,6 +6,7 @@ import type {
   ReservationRequestRow,
   ReservationRow,
 } from "@/lib/supabase/database.types";
+import { managerUuidFromEmail } from "@/lib/manager-auth";
 
 type HttpMethod = "GET" | "POST" | "PUT" | "DELETE";
 
@@ -97,6 +98,17 @@ export async function getAuthenticatedManager(
     if (error instanceof TypeError) return { manager: null, error: "Manager API is unavailable. Try again later." };
     throw error;
   }
+}
+
+export async function getAuthenticatedManagerFromEmail(
+  accessToken: string,
+  email: string | null | undefined,
+): Promise<{ manager: ManagerRow | null; error: string | null }> {
+  const managerId = managerUuidFromEmail(email);
+  if (!managerId) {
+    return { manager: null, error: "The authenticated account does not have a valid manager email." };
+  }
+  return getAuthenticatedManager(accessToken, managerId);
 }
 
 export async function getAuthenticatedProperties(

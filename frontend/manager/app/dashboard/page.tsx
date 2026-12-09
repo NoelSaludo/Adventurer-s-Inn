@@ -1,9 +1,10 @@
 /* eslint-disable @next/next/no-html-link-for-pages */
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { getAuthenticatedManager } from "@/lib/manager-data";
-import { managerUuidFromEmail } from "@/lib/manager-auth";
+import { getAuthenticatedManagerFromEmail } from "@/lib/manager-data";
 import { createClient } from "@/lib/supabase/server";
+import { signOutAction } from "@/app/account-actions";
+import { ManagerAccountMenu } from "@/app/components/manager-account-menu";
 
 const navItems = [
   ["Overview", "/dashboard"],
@@ -14,13 +15,6 @@ const navItems = [
   ["Activity log", "/activity-log"],
 ] as const;
 
-async function signOut() {
-  "use server";
-  const supabase = await createClient();
-  await supabase.auth.signOut();
-  redirect("/login");
-}
-
 export default async function ManagerDashboardPage() {
   await connection();
   const supabase = await createClient();
@@ -29,14 +23,12 @@ export default async function ManagerDashboardPage() {
   const { data: { session }, error: sessionError } = await supabase.auth.getSession();
   if (sessionError || !session || session.user.id !== user.id) redirect("/login");
 
-  const managerId = managerUuidFromEmail(session.user.email);
-  if (!managerId) {
-    return <main className="dashboard-shell"><section className="dashboard-card"><h1>Manager profile unavailable</h1><p>Your authenticated account does not have a valid manager email. Contact an administrator.</p><form action={signOut}><button className="outline-button">Sign out</button></form></section></main>;
-  }
-
-  const { manager, error } = await getAuthenticatedManager(session.access_token, managerId);
+  const { manager, error } = await getAuthenticatedManagerFromEmail(
+    session.access_token,
+    session.user.email,
+  );
   if (error || !manager) {
-    return <main className="dashboard-shell"><section className="dashboard-card"><h1>Manager profile unavailable</h1><p>{error ?? "The manager API returned no manager record."}</p><form action={signOut}><button className="outline-button">Sign out</button></form></section></main>;
+    return <main className="dashboard-shell"><section className="dashboard-card"><h1>Manager profile unavailable</h1><p>{error ?? "The manager API returned no manager record."}</p><form action={signOutAction}><button className="outline-button">Sign out</button></form></section></main>;
   }
 
   const today = new Intl.DateTimeFormat("en-PH", {
@@ -60,19 +52,12 @@ export default async function ManagerDashboardPage() {
             <a href={href} className={index === 0 ? "selected" : ""} key={href}>{label}</a>
           ))}
         </nav>
-        <div className="sidebar-user">
-          <b>{managerName}</b>
-          <span>Manager account</span>
-        </div>
       </aside>
 
       <section className="manager-workspace">
         <header className="workspace-header">
           <span>Workspace / Overview</span>
-          <div>
-            <b>{managerName}</b>
-            <form action={signOut}><button className="workspace-logout">Sign out</button></form>
-          </div>
+          <ManagerAccountMenu name={managerName} />
         </header>
 
         <div className="workspace-content">
