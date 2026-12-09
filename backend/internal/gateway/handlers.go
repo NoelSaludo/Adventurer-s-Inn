@@ -1,13 +1,19 @@
 package gateway
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image"
+	_ "image/gif"
+	_ "image/jpeg"
+	_ "image/png"
 	"io"
 	"log"
+	"math"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -27,6 +33,16 @@ var (
 	uuidPattern                 = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 	reservationRequestsPageSize = 10
 )
+
+const (
+	maxPropertyImageCount       = 5
+	maxPropertyImageSize        = 10 << 20
+	maxPropertyImageRequestSize = 52 << 20
+)
+
+type propertyImageUploader interface {
+	UploadPropertyImage(ctx context.Context, userID, contentType string, data []byte) (string, error)
+}
 
 type Store interface {
 	List(ctx context.Context, table string) (json.RawMessage, error)
@@ -83,9 +99,133 @@ func RegisterRoutes(routes gin.IRoutes, store Store, reservationService reservat
 	registerResource(routes, store, tourists)
 	registerResource(routes, store, managers)
 	registerPropertyList(routes, store)
+	registerPropertyImageUploads(routes, store)
 	registerReservationList(routes, store)
 	registerReservationRequestsPage(routes, store)
 	registerReservationRequestList(routes, reservationService)
+}
+
+func registerPropertyImageUploads(routes gin.IRoutes, store Store) {
+	routes.POST("/property-images", func(c *gin.Context) {
+		userID, ok := AuthenticatedUserID(c)
+		if !ok {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "authenticated user is required"})
+			return
+		}
+		uploader, ok := store.(propertyImageUploader)
+		if !ok {
+			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "image storage is unavailable"})
+			return
+		}
+
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxPropertyImageRequestSize)
+		multipartReader, err := c.Request.MultipartReader()
+		if err != nil {
+			writePropertyImageRequestError(c, err)
+			return
+		}
+
+		type imageUpload struct {
+			data        []byte
+			contentType string
+		}
+		images := make([]imageUpload, 0, maxPropertyImageCount)
+		for {
+			part, err := multipartReader.NextPart()
+			if errors.Is(err, io.EOF) {
+				break
+			}
+			if err != nil {
+				writePropertyImageRequestError(c, err)
+				return
+			}
+			if part.FormName() != "files" || part.FileName() == "" {
+				_ = part.Close()
+				c.JSON(http.StatusBadRequest, gin.H{"error": "request must contain image files in the files field"})
+				return
+			}
+			if len(images) >= maxPropertyImageCount {
+				_ = part.Close()
+				c.JSON(http.StatusBadRequest, gin.H{"error": "no more than 5 images may be uploaded"})
+				return
+			}
+
+			data, err := io.ReadAll(io.LimitReader(part, maxPropertyImageSize+1))
+			closeErr := part.Close()
+			if err != nil {
+				writePropertyImageRequestError(c, err)
+				return
+			}
+			if closeErr != nil {
+				writePropertyImageRequestError(c, closeErr)
+				return
+			}
+			if len(data) == 0 {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "image files cannot be empty"})
+				return
+			}
+			if len(data) > maxPropertyImageSize {
+				c.JSON(http.StatusRequestEntityTooLarge, gin.H{"error": "each image must be 10 MB or smaller"})
+				return
+			}
+
+			contentType, err := propertyImageContentType(data)
+			if err != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+				return
+			}
+			images = append(images, imageUpload{data: data, contentType: contentType})
+		}
+		if len(images) == 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "at least one image file is required"})
+			return
+		}
+
+		urls := make([]string, 0, len(images))
+		for _, image := range images {
+			imageURL, err := uploader.UploadPropertyImage(
+				c.Request.Context(),
+				userID,
+				image.contentType,
+				image.data,
+			)
+			if err != nil {
+				log.Printf("gateway: property image upload failed: %v", err)
+				c.JSON(http.StatusBadGateway, gin.H{"error": "unable to upload property image"})
+				return
+			}
+			urls = append(urls, imageURL)
+		}
+		c.JSON(http.StatusOK, gin.H{"urls": urls})
+	})
+}
+
+func writePropertyImageRequestError(c *gin.Context, err error) {
+	var maxBytesError *http.MaxBytesError
+	if errors.As(err, &maxBytesError) {
+		c.JSON(http.StatusRequestEntityTooLarge, gin.H{"error": "image upload request is too large"})
+		return
+	}
+	c.JSON(http.StatusBadRequest, gin.H{"error": "invalid image upload request"})
+}
+
+func propertyImageContentType(data []byte) (string, error) {
+	detected := http.DetectContentType(data)
+	switch detected {
+	case "image/jpeg", "image/png", "image/gif":
+		_, format, err := image.DecodeConfig(bytes.NewReader(data))
+		if err != nil || (format != "jpeg" && format != "png" && format != "gif") {
+			return "", errors.New("file must be a valid JPEG, PNG, GIF, or WebP image")
+		}
+		return detected, nil
+	case "image/webp":
+		if len(data) < 12 || string(data[:4]) != "RIFF" || string(data[8:12]) != "WEBP" {
+			return "", errors.New("file must be a valid JPEG, PNG, GIF, or WebP image")
+		}
+		return detected, nil
+	default:
+		return "", errors.New("only JPEG, PNG, GIF, and WebP images are supported")
+	}
 }
 
 func registerPropertyList(routes gin.IRoutes, store Store) {
@@ -114,6 +254,141 @@ func registerPropertyList(routes gin.IRoutes, store Store) {
 		}
 		c.Data(http.StatusOK, "application/json; charset=utf-8", result)
 	})
+
+	routes.POST("/properties", func(c *gin.Context) {
+		managerID, ok := AuthenticatedManagerID(c)
+		if !ok {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "authenticated manager is required"})
+			return
+		}
+
+		values, err := decodePropertyValues(c.Request.Body)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+
+		manager, err := store.Get(c.Request.Context(), "managers", "manager_id", managerID)
+		if errors.Is(err, ErrNotFound) {
+			c.JSON(http.StatusForbidden, gin.H{"error": "no manager record is visible to this account"})
+			return
+		}
+		if err != nil {
+			writeStoreError(c, "manager", "resolve property owner", err)
+			return
+		}
+		var managerRecord struct {
+			ID int64 `json:"id"`
+		}
+		if err := json.Unmarshal(manager, &managerRecord); err != nil || managerRecord.ID <= 0 {
+			log.Printf("gateway: resolve property owner returned an invalid manager record")
+			c.JSON(http.StatusBadGateway, gin.H{"error": "unable to resolve property owner"})
+			return
+		}
+
+		propertyID, err := newUUID()
+		if err != nil {
+			log.Printf("gateway: generate property id failed: %v", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "unable to create property"})
+			return
+		}
+		values["property_id"] = propertyID
+		values["manager_id"] = managerRecord.ID
+		values["created_at"] = time.Now().UTC()
+
+		result, err := store.Create(c.Request.Context(), "properties", values)
+		if err != nil {
+			writeStoreError(c, "properties", "create", err)
+			return
+		}
+		c.Data(http.StatusCreated, "application/json; charset=utf-8", result)
+	})
+}
+
+type createPropertyInput struct {
+	Type         string   `json:"type"`
+	Title        string   `json:"title"`
+	Description  *string  `json:"description"`
+	Address      string   `json:"address"`
+	Rate         *float64 `json:"rate"`
+	Amenities    []string `json:"amenities"`
+	Availability *bool    `json:"availability"`
+	Occupancy    *int     `json:"occupancy"`
+	TPReference  string   `json:"tp_reference"`
+	ImageURL     []string `json:"image_url"`
+}
+
+func decodePropertyValues(body io.Reader) (map[string]any, error) {
+	decoder := json.NewDecoder(body)
+	decoder.DisallowUnknownFields()
+	var input createPropertyInput
+	if err := decoder.Decode(&input); err != nil {
+		return nil, fmt.Errorf("invalid property body: %w", err)
+	}
+	if err := decoder.Decode(new(any)); !errors.Is(err, io.EOF) {
+		return nil, errors.New("request body must contain a single JSON object")
+	}
+
+	input.Type = strings.TrimSpace(input.Type)
+	input.Title = strings.TrimSpace(input.Title)
+	input.Address = strings.TrimSpace(input.Address)
+	if input.Type == "" {
+		return nil, errors.New("type is required")
+	}
+	if input.Title == "" {
+		return nil, errors.New("title is required")
+	}
+	if input.Address == "" {
+		return nil, errors.New("address is required")
+	}
+	if input.Rate == nil {
+		return nil, errors.New("rate is required")
+	}
+	if math.IsNaN(*input.Rate) || math.IsInf(*input.Rate, 0) || *input.Rate < 0 {
+		return nil, errors.New("rate must be a non-negative number")
+	}
+
+	availability := true
+	if input.Availability != nil {
+		availability = *input.Availability
+	}
+	occupancy := 0
+	if input.Occupancy != nil {
+		occupancy = *input.Occupancy
+	}
+	if occupancy < 0 || occupancy > math.MaxInt16 {
+		return nil, errors.New("occupancy must be between 0 and 32767")
+	}
+
+	var description any
+	if input.Description != nil && strings.TrimSpace(*input.Description) != "" {
+		description = strings.TrimSpace(*input.Description)
+	}
+	amenities := cleanPropertyValues(input.Amenities)
+	imageURLs := cleanPropertyValues(input.ImageURL)
+
+	return map[string]any{
+		"type":         input.Type,
+		"title":        input.Title,
+		"description":  description,
+		"address":      input.Address,
+		"rate":         *input.Rate,
+		"amenities":    amenities,
+		"availability": availability,
+		"occupancy":    occupancy,
+		"tp_reference": strings.TrimSpace(input.TPReference),
+		"image_url":    imageURLs,
+	}, nil
+}
+
+func cleanPropertyValues(values []string) []string {
+	cleaned := make([]string, 0, len(values))
+	for _, value := range values {
+		if value = strings.TrimSpace(value); value != "" {
+			cleaned = append(cleaned, value)
+		}
+	}
+	return cleaned
 }
 
 func filterProperties(data json.RawMessage, isRented *bool, propertyType string) (json.RawMessage, error) {

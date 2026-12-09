@@ -1,5 +1,6 @@
 import type {
   ManagerRow,
+  NewProperty,
   PropertyRow,
   ReservationRequestPage,
   ReservationRequestRow,
@@ -43,6 +44,21 @@ async function request<T>(
   return await response.json() as T;
 }
 
+async function requestMultipart<T>(
+  accessToken: string,
+  path: string,
+  body: FormData,
+): Promise<T | undefined> {
+  const response = await fetch(gatewayUrl(path), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}` },
+    body,
+    cache: "no-store",
+  });
+  if (!response.ok) throw new ManagerApiError("POST", response.status);
+  return await response.json() as T;
+}
+
 function requireResponseData<T>(data: T | undefined, method: Exclude<HttpMethod, "DELETE">): T {
   if (data === undefined) throw new Error(`Manager API ${method} response did not contain JSON.`);
   return data;
@@ -54,6 +70,9 @@ export const managerApi = {
   },
   async post<TResponse, TBody>(accessToken: string, path: string, body: TBody): Promise<TResponse> {
     return requireResponseData(await request<TResponse>("POST", accessToken, path, body), "POST");
+  },
+  async postMultipart<TResponse>(accessToken: string, path: string, body: FormData): Promise<TResponse> {
+    return requireResponseData(await requestMultipart<TResponse>(accessToken, path, body), "POST");
   },
   async put<TResponse, TBody>(accessToken: string, path: string, body: TBody): Promise<TResponse> {
     return requireResponseData(await request<TResponse>("PUT", accessToken, path, body), "PUT");
@@ -97,6 +116,61 @@ export async function getAuthenticatedProperties(
     }
     if (error instanceof ManagerApiError) return { properties: null, error: error.message };
     if (error instanceof TypeError) return { properties: null, error: "Manager API is unavailable. Try again later." };
+    throw error;
+  }
+}
+
+export async function createAuthenticatedProperty(
+  accessToken: string,
+  property: NewProperty,
+): Promise<{ property: PropertyRow | null; error: string | null }> {
+  try {
+    const created = await managerApi.post<PropertyRow, NewProperty>(accessToken, "/properties", property);
+    return { property: created, error: null };
+  } catch (error) {
+    if (error instanceof ManagerApiError && error.status === 401) {
+      return { property: null, error: "Your session could not be verified. Sign in again." };
+    }
+    if (error instanceof ManagerApiError && error.status === 400) {
+      return { property: null, error: "Property details are invalid. Review the required fields and try again." };
+    }
+    if (error instanceof ManagerApiError && error.status === 403) {
+      return { property: null, error: "Your manager profile is unavailable. Contact an administrator." };
+    }
+    if (error instanceof ManagerApiError && error.status === 404) {
+      return { property: null, error: "The property creation endpoint is not available." };
+    }
+    if (error instanceof ManagerApiError) return { property: null, error: error.message };
+    if (error instanceof TypeError) return { property: null, error: "Manager API is unavailable. Try again later." };
+    throw error;
+  }
+}
+
+export async function uploadAuthenticatedPropertyImages(
+  accessToken: string,
+  files: File[],
+): Promise<{ urls: string[] | null; error: string | null }> {
+  try {
+    const body = new FormData();
+    files.forEach((file) => body.append("files", file, file.name));
+    const response = await managerApi.postMultipart<{ urls: string[] }>(
+      accessToken,
+      "/property-images",
+      body,
+    );
+    return { urls: response.urls, error: null };
+  } catch (error) {
+    if (error instanceof ManagerApiError && error.status === 401) {
+      return { urls: null, error: "Your session could not be verified. Sign in again." };
+    }
+    if (error instanceof ManagerApiError && error.status === 400) {
+      return { urls: null, error: "Choose valid JPEG, PNG, GIF, or WebP image files." };
+    }
+    if (error instanceof ManagerApiError && error.status === 413) {
+      return { urls: null, error: "Upload no more than 5 images, each 10 MB or smaller." };
+    }
+    if (error instanceof ManagerApiError) return { urls: null, error: error.message };
+    if (error instanceof TypeError) return { urls: null, error: "Manager API is unavailable. Try again later." };
     throw error;
   }
 }

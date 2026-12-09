@@ -21,6 +21,19 @@ export type PropertyRow = {
   created_at: string;
 };
 
+export type NewProperty = {
+  type: string;
+  title: string;
+  description: string | null;
+  address: string;
+  rate: number;
+  amenities: string[];
+  availability: boolean;
+  occupancy: number;
+  tp_reference: string;
+  image_url: string[];
+};
+
 export type ReservationRow = {
   rent_id: string;
   property_id: number;

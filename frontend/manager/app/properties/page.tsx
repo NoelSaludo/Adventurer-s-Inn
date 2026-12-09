@@ -1,10 +1,10 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getAuthenticatedProperties } from "@/lib/manager-data";
 import type { PropertyRow } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
-
-const propertyTypes = ["hotel room", "bedspace", "apartment"] as const;
+import { propertyTypes } from "./property-types";
 
 async function signOut() {
   "use server";
@@ -71,8 +71,9 @@ export default async function PropertiesPage({
             <div>
               <small>MANAGER WORKSPACE</small>
               <h1>Properties</h1>
-              <p>Browse properties and filter by availability and property type.</p>
+              <p>Manage your property listing and filter by availability and type.</p>
             </div>
+            <Link href="/properties/new" className="availability-button">Add new property</Link>
           </div>
 
           <section className="panel property-list">

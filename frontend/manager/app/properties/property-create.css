@@ -1,0 +1,140 @@
+.property-create-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 20px;
+  row-gap: 18px;
+  padding-top: 20px;
+}
+
+.property-create-form > label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.property-create-form input:not([type="checkbox"]),
+.property-create-form select,
+.property-create-form textarea {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 13px;
+  border: 1px solid #cfd9d2;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink);
+  font: 400 14px/1.45 Inter, Arial, sans-serif;
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.property-create-form textarea {
+  resize: vertical;
+}
+
+.property-create-form input:not([type="checkbox"]):focus,
+.property-create-form select:focus,
+.property-create-form textarea:focus {
+  border-color: var(--forest);
+  box-shadow: 0 0 0 3px rgba(23, 78, 69, .12);
+}
+
+.property-create-form input::placeholder,
+.property-create-form textarea::placeholder {
+  color: #89968f;
+  opacity: 1;
+}
+
+.property-create-form input[type="file"] {
+  min-height: auto;
+  padding: 9px;
+}
+
+.property-create-form .property-create-upload-note {
+  color: #66746d;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.property-create-form .property-create-wide,
+.property-create-error,
+.property-create-success {
+  grid-column: 1 / -1;
+}
+
+.property-create-form > label.property-create-availability {
+  min-height: 46px;
+  flex-direction: row;
+  align-items: center;
+  align-self: end;
+  gap: 10px;
+}
+
+.property-create-availability input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--forest);
+}
+
+.property-create-error,
+.property-create-success {
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.property-create-error {
+  background: #fff1f0;
+  color: #a23c35;
+}
+
+.property-create-success {
+  background: var(--tint);
+  color: var(--forest);
+}
+
+.property-create-submit {
+  min-height: 46px;
+  justify-self: start;
+  padding: 11px 20px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--forest);
+  color: #fff;
+  font: 600 14px/1.4 Inter, Arial, sans-serif;
+  cursor: pointer;
+  transition: background-color .15s ease, box-shadow .15s ease;
+}
+
+.property-create-submit:hover:not(:disabled) {
+  background: #123d36;
+  box-shadow: 0 3px 10px rgba(18, 57, 42, .16);
+}
+
+.property-create-submit:focus-visible {
+  outline: 3px solid rgba(23, 78, 69, .25);
+  outline-offset: 2px;
+}
+
+.property-create-submit:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+@media (max-width: 600px) {
+  .property-create-form {
+    grid-template-columns: 1fr;
+  }
+
+  .property-create-submit {
+    width: 100%;
+    justify-self: stretch;
+  }
+}

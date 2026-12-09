@@ -2,8 +2,14 @@ package gateway
 
 import (
 	reservationpb "adventurers-inn.com/m/internal/proto/reservation"
+	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
+	"image"
+	"image/png"
+	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"sort"
@@ -18,6 +24,13 @@ import (
 
 type memoryStore struct {
 	records map[string]map[string]map[string]any
+	uploads []memoryImageUpload
+}
+
+type memoryImageUpload struct {
+	userID      string
+	contentType string
+	data        []byte
 }
 
 func newMemoryStore() *memoryStore {
@@ -79,6 +92,8 @@ func (s *memoryStore) Create(_ context.Context, table string, values map[string]
 	idColumn := "manager_id"
 	if table == "travelers" {
 		idColumn = "traveler_id"
+	} else if table == "properties" {
+		idColumn = "property_id"
 	}
 	id, ok := row[idColumn].(string)
 	if !ok {
@@ -108,6 +123,19 @@ func (s *memoryStore) Delete(_ context.Context, table, idColumn, id string) erro
 	return nil
 }
 
+func (s *memoryStore) UploadPropertyImage(
+	_ context.Context,
+	userID, contentType string,
+	data []byte,
+) (string, error) {
+	s.uploads = append(s.uploads, memoryImageUpload{
+		userID:      userID,
+		contentType: contentType,
+		data:        append([]byte(nil), data...),
+	})
+	return fmt.Sprintf("https://storage.example/%s/%d.png", userID, len(s.uploads)), nil
+}
+
 func cloneValues(values map[string]any) map[string]any {
 	row := make(map[string]any, len(values))
 	for key, value := range values {
@@ -119,6 +147,28 @@ func cloneValues(values map[string]any) map[string]any {
 func newTestRouter(store Store) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
+	RegisterRoutes(router, store, nil)
+	return router
+}
+
+func newTestRouterWithManager(store Store, managerID string) *gin.Engine {
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	router.Use(func(c *gin.Context) {
+		c.Set(authenticatedManagerIDKey, managerID)
+		c.Next()
+	})
+	RegisterRoutes(router, store, nil)
+	return router
+}
+
+func newTestRouterWithUser(store Store, userID string) *gin.Engine {
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	router.Use(func(c *gin.Context) {
+		c.Set(authenticatedUserIDKey, userID)
+		c.Next()
+	})
 	RegisterRoutes(router, store, nil)
 	return router
 }
@@ -262,6 +312,202 @@ func TestPropertyCollectionList(t *testing.T) {
 	if invalidFilter.Code != http.StatusBadRequest {
 		t.Fatalf("invalid property filter status = %d, want %d", invalidFilter.Code, http.StatusBadRequest)
 	}
+}
+
+func TestCreatePropertyAssignsAuthenticatedManagerAndDefaults(t *testing.T) {
+	const managerID = "0c3f6a8b-1234-4567-89ab-0123456789ab"
+	store := newMemoryStore()
+	store.records["managers"][managerID] = map[string]any{"id": int64(42), "manager_id": managerID}
+	router := newTestRouterWithManager(store, managerID)
+
+	response := performRequest(router, http.MethodPost, "/properties", `{
+		"type":"hotel room",
+		"title":"  Harbor Suite ",
+		"address":"  1 Bay Street ",
+		"rate":125.5,
+		"description":"  Near the harbor ",
+		"amenities":[" Wi-Fi ","", " Air conditioning "],
+		"image_url":[" https://example.com/room.jpg "]
+	}`)
+	if response.Code != http.StatusCreated {
+		t.Fatalf("POST /properties status = %d, want %d: %s", response.Code, http.StatusCreated, response.Body)
+	}
+
+	var property map[string]any
+	if err := json.Unmarshal(response.Body.Bytes(), &property); err != nil {
+		t.Fatalf("decode property create response: %v", err)
+	}
+	propertyID, ok := property["property_id"].(string)
+	if !ok || !uuidPattern.MatchString(propertyID) {
+		t.Fatalf("invalid property id: %#v", property["property_id"])
+	}
+	if property["manager_id"] != float64(42) {
+		t.Fatalf("property manager_id = %#v, want server-resolved internal manager id 42", property["manager_id"])
+	}
+	if property["title"] != "Harbor Suite" || property["address"] != "1 Bay Street" {
+		t.Fatalf("property text fields were not normalized: %#v", property)
+	}
+	if property["availability"] != true || property["occupancy"] != float64(0) {
+		t.Fatalf("property defaults = availability:%#v occupancy:%#v", property["availability"], property["occupancy"])
+	}
+	if property["created_at"] == nil {
+		t.Fatalf("created_at missing from response: %#v", property)
+	}
+	amenities, ok := property["amenities"].([]any)
+	if !ok || len(amenities) != 2 || amenities[0] != "Wi-Fi" || amenities[1] != "Air conditioning" {
+		t.Fatalf("amenities were not normalized: %#v", property["amenities"])
+	}
+}
+
+func TestCreatePropertyRejectsInvalidInputAndUntrustedOwnership(t *testing.T) {
+	const managerID = "0c3f6a8b-1234-4567-89ab-0123456789ab"
+	store := newMemoryStore()
+	store.records["managers"][managerID] = map[string]any{"id": int64(42), "manager_id": managerID}
+	router := newTestRouterWithManager(store, managerID)
+
+	validFields := `"type":"apartment","title":"Suite","address":"1 Bay Street","rate":100`
+	for _, body := range []string{
+		`{"title":"Suite","address":"1 Bay Street","rate":100}`,
+		`{"type":"apartment","title":"Suite","address":"1 Bay Street","rate":-1}`,
+		`{"type":"apartment","title":"Suite","address":"1 Bay Street","rate":100,"occupancy":32768}`,
+		`{"type":"apartment","title":"Suite","address":"1 Bay Street","rate":100,"manager_id":999}`,
+		`{` + validFields + `} {}`,
+	} {
+		response := performRequest(router, http.MethodPost, "/properties", body)
+		if response.Code != http.StatusBadRequest {
+			t.Errorf("POST /properties with %s status = %d, want %d: %s", body, response.Code, http.StatusBadRequest, response.Body)
+		}
+	}
+}
+
+func TestCreatePropertyRequiresManagerRecord(t *testing.T) {
+	const managerID = "0c3f6a8b-1234-4567-89ab-0123456789ab"
+	body := `{"type":"apartment","title":"Suite","address":"1 Bay Street","rate":100}`
+
+	noIdentity := performRequest(newTestRouter(newMemoryStore()), http.MethodPost, "/properties", body)
+	if noIdentity.Code != http.StatusUnauthorized {
+		t.Fatalf("POST /properties without manager identity status = %d, want %d", noIdentity.Code, http.StatusUnauthorized)
+	}
+	response := performRequest(newTestRouterWithManager(newMemoryStore(), managerID), http.MethodPost, "/properties", body)
+	if response.Code != http.StatusForbidden {
+		t.Fatalf("POST /properties without manager record status = %d, want %d: %s", response.Code, http.StatusForbidden, response.Body)
+	}
+}
+
+func TestUploadPropertyImagesReturnsURLsForAuthenticatedUser(t *testing.T) {
+	const userID = "0c3f6a8b-1234-4567-89ab-0123456789ab"
+	store := newMemoryStore()
+	router := newTestRouterWithUser(store, userID)
+
+	var pngData bytes.Buffer
+	if err := png.Encode(&pngData, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatalf("encode test image: %v", err)
+	}
+	response := performImageUpload(router, map[string][]byte{
+		"first.png":  pngData.Bytes(),
+		"second.png": pngData.Bytes(),
+	})
+	if response.Code != http.StatusOK {
+		t.Fatalf("POST /property-images status = %d, want %d: %s", response.Code, http.StatusOK, response.Body)
+	}
+	var result struct {
+		URLs []string `json:"urls"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+		t.Fatalf("decode image upload response: %v", err)
+	}
+	if len(result.URLs) != 2 || len(store.uploads) != 2 {
+		t.Fatalf("uploaded URLs = %#v; uploads = %d, want two", result.URLs, len(store.uploads))
+	}
+	for _, upload := range store.uploads {
+		if upload.userID != userID || upload.contentType != "image/png" || !bytes.Equal(upload.data, pngData.Bytes()) {
+			t.Fatalf("unexpected stored image: %#v", upload)
+		}
+	}
+}
+
+func TestUploadPropertyImagesRejectsUnauthenticatedAndInvalidFiles(t *testing.T) {
+	var pngData bytes.Buffer
+	if err := png.Encode(&pngData, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatalf("encode test image: %v", err)
+	}
+
+	unauthenticated := performImageUpload(newTestRouter(newMemoryStore()), map[string][]byte{
+		"image.png": pngData.Bytes(),
+	})
+	if unauthenticated.Code != http.StatusUnauthorized {
+		t.Fatalf("unauthenticated upload status = %d, want %d", unauthenticated.Code, http.StatusUnauthorized)
+	}
+
+	store := newMemoryStore()
+	router := newTestRouterWithUser(store, "0c3f6a8b-1234-4567-89ab-0123456789ab")
+	invalid := performImageUpload(router, map[string][]byte{"notes.txt": []byte("not an image")})
+	if invalid.Code != http.StatusBadRequest {
+		t.Fatalf("invalid image upload status = %d, want %d", invalid.Code, http.StatusBadRequest)
+	}
+	if len(store.uploads) != 0 {
+		t.Fatalf("invalid image was stored: %#v", store.uploads)
+	}
+
+	tooMany := make(map[string][]byte, maxPropertyImageCount+1)
+	for index := 0; index <= maxPropertyImageCount; index++ {
+		tooMany[fmt.Sprintf("%d.png", index)] = pngData.Bytes()
+	}
+	multiple := performImageUpload(router, tooMany)
+	if multiple.Code != http.StatusBadRequest {
+		t.Fatalf("upload over file count limit status = %d, want %d", multiple.Code, http.StatusBadRequest)
+	}
+	if len(store.uploads) != 0 {
+		t.Fatalf("files were stored before validating the upload count: %#v", store.uploads)
+	}
+
+	invalidLater := performImageUpload(router, map[string][]byte{
+		"valid.png":   pngData.Bytes(),
+		"invalid.txt": []byte("not an image"),
+	})
+	if invalidLater.Code != http.StatusBadRequest {
+		t.Fatalf("upload with an invalid later file status = %d, want %d", invalidLater.Code, http.StatusBadRequest)
+	}
+	if len(store.uploads) != 0 {
+		t.Fatalf("valid file was stored before validating every upload: %#v", store.uploads)
+	}
+}
+
+func TestUploadPropertyImagesRejectsOversizedFile(t *testing.T) {
+	store := newMemoryStore()
+	router := newTestRouterWithUser(store, "0c3f6a8b-1234-4567-89ab-0123456789ab")
+	response := performImageUpload(router, map[string][]byte{
+		"large.png": bytes.Repeat([]byte{0}, maxPropertyImageSize+1),
+	})
+	if response.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("oversized image status = %d, want %d", response.Code, http.StatusRequestEntityTooLarge)
+	}
+	if len(store.uploads) != 0 {
+		t.Fatalf("oversized image was stored: %#v", store.uploads)
+	}
+}
+
+func performImageUpload(router http.Handler, files map[string][]byte) *httptest.ResponseRecorder {
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	for name, contents := range files {
+		part, err := writer.CreateFormFile("files", name)
+		if err != nil {
+			panic(err)
+		}
+		if _, err := part.Write(contents); err != nil {
+			panic(err)
+		}
+	}
+	if err := writer.Close(); err != nil {
+		panic(err)
+	}
+
+	request := httptest.NewRequest(http.MethodPost, "/property-images", &body)
+	request.Header.Set("Content-Type", writer.FormDataContentType())
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, request)
+	return response
 }
 
 func TestReservationCollectionList(t *testing.T) {
@@ -451,14 +697,15 @@ func TestSupabaseAuthMiddleware(t *testing.T) {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"id":"` + userID + `"}`))
+		_, _ = w.Write([]byte(`{"id":"` + userID + `","email":"` + userID + `@manager.adventurers-inn.internal"}`))
 	}))
 	defer authServer.Close()
 
 	router := gin.New()
 	router.GET("/protected", SupabaseAuthMiddleware(authServer.URL, "test-api-key"), func(c *gin.Context) {
 		userID, ok := AuthenticatedUserID(c)
-		if !ok || bearerTokenFromContext(c.Request.Context()) != "valid-token" {
+		managerID, hasManagerID := AuthenticatedManagerID(c)
+		if !ok || !hasManagerID || managerID != userID || bearerTokenFromContext(c.Request.Context()) != "valid-token" {
 			c.AbortWithStatus(http.StatusInternalServerError)
 			return
 		}
@@ -488,6 +735,22 @@ func TestSupabaseAuthMiddleware(t *testing.T) {
 	}
 }
 
+func TestManagerIDFromEmail(t *testing.T) {
+	const managerID = "0c3f6a8b-1234-4567-89ab-0123456789ab"
+	if got, ok := managerIDFromEmail(managerID + "@MANAGER.ADVENTURERS-INN.INTERNAL"); !ok || got != managerID {
+		t.Fatalf("managerIDFromEmail() = %q, %t; want %q, true", got, ok, managerID)
+	}
+	for _, email := range []string{
+		managerID + "@example.com",
+		"not-a-uuid@manager.adventurers-inn.internal",
+		managerID + "@manager.adventurers-inn.internal@other.example",
+	} {
+		if got, ok := managerIDFromEmail(email); ok {
+			t.Errorf("managerIDFromEmail(%q) = %q, true; want false", email, got)
+		}
+	}
+}
+
 func TestSupabaseStoreForwardsBearerToken(t *testing.T) {
 	postgrestServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/rest/v1/managers" {
@@ -514,6 +777,37 @@ func TestSupabaseStoreForwardsBearerToken(t *testing.T) {
 	}
 	if string(result) != "[]" {
 		t.Fatalf("list managers response = %q, want []", result)
+	}
+}
+
+func TestSupabaseStoreUploadsPropertyImageUsingUserToken(t *testing.T) {
+	const userID = "0c3f6a8b-1234-4567-89ab-0123456789ab"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost ||
+			!strings.HasPrefix(r.URL.Path, "/storage/v1/object/property-images/"+userID+"/") {
+			t.Errorf("unexpected storage request: %s %s", r.Method, r.URL.Path)
+		}
+		if r.Header.Get("Authorization") != "Bearer manager-token" ||
+			r.Header.Get("apikey") != "test-api-key" ||
+			r.Header.Get("Content-Type") != "image/png" {
+			t.Errorf("unexpected storage request headers: %v", r.Header)
+		}
+		body, err := io.ReadAll(r.Body)
+		if err != nil || string(body) != "image-data" {
+			t.Errorf("storage request body = %q, err = %v", body, err)
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+
+	store := NewSupabaseStore(server.URL, "test-api-key")
+	ctx := context.WithValue(context.Background(), bearerTokenContextKey{}, "manager-token")
+	imageURL, err := store.UploadPropertyImage(ctx, userID, "image/png", []byte("image-data"))
+	if err != nil {
+		t.Fatalf("UploadPropertyImage() error = %v", err)
+	}
+	if !strings.HasPrefix(imageURL, server.URL+"/storage/v1/object/public/property-images/"+userID+"/") {
+		t.Fatalf("public image URL = %q", imageURL)
 	}
 }
 

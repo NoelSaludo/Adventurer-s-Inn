@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 import "./login-responsive.css";
+import "./properties/property-create.css";
 
 export const metadata: Metadata = {
   title: "Manager Portal · Adventurer's Inn",
