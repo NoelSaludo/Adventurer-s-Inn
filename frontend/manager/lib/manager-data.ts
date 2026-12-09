@@ -120,6 +120,29 @@ export async function getAuthenticatedProperties(
   }
 }
 
+export async function getAuthenticatedProperty(
+  accessToken: string,
+  propertyId: string,
+): Promise<{ property: PropertyRow | null; error: string | null }> {
+  try {
+    const property = await managerApi.get<PropertyRow>(
+      accessToken,
+      `/properties/${encodeURIComponent(propertyId)}`,
+    );
+    return { property, error: null };
+  } catch (error) {
+    if (error instanceof ManagerApiError && error.status === 404) {
+      return { property: null, error: "Property not found." };
+    }
+    if (error instanceof ManagerApiError && error.status === 403) {
+      return { property: null, error: "This property is not owned by your manager account." };
+    }
+    if (error instanceof ManagerApiError) return { property: null, error: error.message };
+    if (error instanceof TypeError) return { property: null, error: "Manager API is unavailable. Try again later." };
+    throw error;
+  }
+}
+
 export async function createAuthenticatedProperty(
   accessToken: string,
   property: NewProperty,
@@ -142,6 +165,60 @@ export async function createAuthenticatedProperty(
     }
     if (error instanceof ManagerApiError) return { property: null, error: error.message };
     if (error instanceof TypeError) return { property: null, error: "Manager API is unavailable. Try again later." };
+    throw error;
+  }
+}
+
+export async function updateAuthenticatedProperty(
+  accessToken: string,
+  propertyId: string,
+  property: NewProperty,
+): Promise<{ property: PropertyRow | null; error: string | null }> {
+  try {
+    const updated = await managerApi.put<PropertyRow, NewProperty>(
+      accessToken,
+      `/properties/${encodeURIComponent(propertyId)}`,
+      property,
+    );
+    return { property: updated, error: null };
+  } catch (error) {
+    if (error instanceof ManagerApiError && error.status === 401) {
+      return { property: null, error: "Your session could not be verified. Sign in again." };
+    }
+    if (error instanceof ManagerApiError && error.status === 400) {
+      return { property: null, error: "Property details are invalid. Review the required fields and try again." };
+    }
+    if (error instanceof ManagerApiError && error.status === 403) {
+      return { property: null, error: "This property is not owned by your manager account." };
+    }
+    if (error instanceof ManagerApiError && error.status === 404) {
+      return { property: null, error: "Property not found." };
+    }
+    if (error instanceof ManagerApiError) return { property: null, error: error.message };
+    if (error instanceof TypeError) return { property: null, error: "Manager API is unavailable. Try again later." };
+    throw error;
+  }
+}
+
+export async function deleteAuthenticatedProperty(
+  accessToken: string,
+  propertyId: string,
+): Promise<{ error: string | null }> {
+  try {
+    await managerApi.delete(accessToken, `/properties/${encodeURIComponent(propertyId)}`);
+    return { error: null };
+  } catch (error) {
+    if (error instanceof ManagerApiError && error.status === 401) {
+      return { error: "Your session could not be verified. Sign in again." };
+    }
+    if (error instanceof ManagerApiError && error.status === 403) {
+      return { error: "This property is not owned by your manager account." };
+    }
+    if (error instanceof ManagerApiError && error.status === 404) {
+      return { error: "Property not found." };
+    }
+    if (error instanceof ManagerApiError) return { error: error.message };
+    if (error instanceof TypeError) return { error: "Manager API is unavailable. Try again later." };
     throw error;
   }
 }

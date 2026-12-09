@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { getAuthenticatedProperties } from "@/lib/manager-data";
 import type { PropertyRow } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
+import PropertyDeleteButton from "./property-delete-button";
 import { propertyTypes } from "./property-types";
 
 async function signOut() {
@@ -125,9 +126,18 @@ function PropertyResults({ properties }: { properties: PropertyRow[] }) {
               <h3>{property.title}</h3>
               <p>{property.address}</p>
             </div>
-            <span className={`source-tag ${property.availability ? "direct" : ""}`}>
-              {property.availability ? "Available" : "Rented"}
-            </span>
+            <div className="property-list-actions">
+              <span className={`source-tag ${property.availability ? "direct" : ""}`}>
+                {property.availability ? "Available" : "Rented"}
+              </span>
+              <Link
+                href={`/properties/${encodeURIComponent(property.property_id)}/edit`}
+                className="property-update-button"
+              >
+                Update
+              </Link>
+              <PropertyDeleteButton propertyId={property.property_id} propertyTitle={property.title} />
+            </div>
           </div>
           {property.description && <p className="property-description">{property.description}</p>}
           <div className="property-list-details">

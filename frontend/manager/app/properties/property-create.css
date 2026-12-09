@@ -100,6 +100,41 @@
   color: var(--forest);
 }
 
+.property-existing-images {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.property-existing-image {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.property-existing-image label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.property-existing-image input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--forest);
+}
+
+.property-existing-image a {
+  color: var(--forest);
+  font-size: 12px;
+  font-weight: 500;
+}
+
 .property-create-submit {
   min-height: 46px;
   justify-self: start;
@@ -128,6 +163,60 @@
   cursor: wait;
 }
 
+.property-list-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.property-update-button,
+.property-delete-button {
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 1px solid #cfd9d2;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--forest);
+  font: 600 12px/1.4 Inter, Arial, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.property-delete-button {
+  border-color: #e4c4c0;
+  color: #a23c35;
+}
+
+.property-update-button:focus-visible,
+.property-delete-button:focus-visible {
+  outline: 3px solid rgba(23, 78, 69, .2);
+  outline-offset: 2px;
+}
+
+.property-delete-button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.property-delete-form {
+  position: relative;
+}
+
+.property-delete-error {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 1;
+  width: max-content;
+  max-width: min(280px, 80vw);
+  margin: 4px 0 0;
+  padding: 8px;
+  border-radius: 6px;
+  background: #fff1f0;
+  color: #a23c35;
+  font-size: 12px;
+}
+
 @media (max-width: 600px) {
   .property-create-form {
     grid-template-columns: 1fr;
@@ -136,5 +225,9 @@
   .property-create-submit {
     width: 100%;
     justify-self: stretch;
+  }
+
+  .property-list-actions {
+    flex-wrap: wrap;
   }
 }

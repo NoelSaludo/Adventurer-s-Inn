@@ -303,6 +303,108 @@ func registerPropertyList(routes gin.IRoutes, store Store) {
 		}
 		c.Data(http.StatusCreated, "application/json; charset=utf-8", result)
 	})
+
+	routes.GET("/properties/:id", func(c *gin.Context) {
+		propertyID, ok := readID(c)
+		if !ok {
+			return
+		}
+		property, ok := loadOwnedProperty(c, store, propertyID)
+		if !ok {
+			return
+		}
+		c.Data(http.StatusOK, "application/json; charset=utf-8", property)
+	})
+
+	routes.PUT("/properties/:id", func(c *gin.Context) {
+		propertyID, ok := readID(c)
+		if !ok {
+			return
+		}
+		if _, ok := loadOwnedProperty(c, store, propertyID); !ok {
+			return
+		}
+		values, err := decodePropertyValues(c.Request.Body)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		result, err := store.Update(c.Request.Context(), "properties", "property_id", propertyID, values)
+		if errors.Is(err, ErrNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "property not found"})
+			return
+		}
+		if err != nil {
+			writeStoreError(c, "properties", "update", err)
+			return
+		}
+		c.Data(http.StatusOK, "application/json; charset=utf-8", result)
+	})
+
+	routes.DELETE("/properties/:id", func(c *gin.Context) {
+		propertyID, ok := readID(c)
+		if !ok {
+			return
+		}
+		if _, ok := loadOwnedProperty(c, store, propertyID); !ok {
+			return
+		}
+		if err := store.Delete(c.Request.Context(), "properties", "property_id", propertyID); errors.Is(err, ErrNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "property not found"})
+		} else if err != nil {
+			writeStoreError(c, "properties", "delete", err)
+		} else {
+			c.Status(http.StatusNoContent)
+		}
+	})
+}
+
+func loadOwnedProperty(c *gin.Context, store Store, propertyID string) (json.RawMessage, bool) {
+	managerID, ok := AuthenticatedManagerID(c)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "authenticated manager is required"})
+		return nil, false
+	}
+	manager, err := store.Get(c.Request.Context(), "managers", "manager_id", managerID)
+	if errors.Is(err, ErrNotFound) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "no manager record is visible to this account"})
+		return nil, false
+	}
+	if err != nil {
+		writeStoreError(c, "manager", "resolve property owner", err)
+		return nil, false
+	}
+	var managerRecord struct {
+		ID int64 `json:"id"`
+	}
+	if err := json.Unmarshal(manager, &managerRecord); err != nil || managerRecord.ID <= 0 {
+		log.Printf("gateway: resolve property owner returned an invalid manager record")
+		c.JSON(http.StatusBadGateway, gin.H{"error": "unable to resolve property owner"})
+		return nil, false
+	}
+
+	property, err := store.Get(c.Request.Context(), "properties", "property_id", propertyID)
+	if errors.Is(err, ErrNotFound) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "property not found"})
+		return nil, false
+	}
+	if err != nil {
+		writeStoreError(c, "properties", "get", err)
+		return nil, false
+	}
+	var propertyRecord struct {
+		ManagerID int64 `json:"manager_id"`
+	}
+	if err := json.Unmarshal(property, &propertyRecord); err != nil || propertyRecord.ManagerID <= 0 {
+		log.Printf("gateway: property lookup returned an invalid owner record")
+		c.JSON(http.StatusBadGateway, gin.H{"error": "unable to verify property owner"})
+		return nil, false
+	}
+	if propertyRecord.ManagerID != managerRecord.ID {
+		c.JSON(http.StatusForbidden, gin.H{"error": "property is not owned by this manager"})
+		return nil, false
+	}
+	return property, true
 }
 
 type createPropertyInput struct {

@@ -108,7 +108,10 @@ func (s *memoryStore) Update(_ context.Context, table, idColumn, id string, valu
 	if _, ok := s.records[table][id]; !ok {
 		return nil, ErrNotFound
 	}
-	row := cloneValues(values)
+	row := cloneValues(s.records[table][id])
+	for key, value := range values {
+		row[key] = value
+	}
 	row[idColumn] = id
 	s.records[table][id] = row
 	data, err := json.Marshal(row)
@@ -391,6 +394,67 @@ func TestCreatePropertyRequiresManagerRecord(t *testing.T) {
 	response := performRequest(newTestRouterWithManager(newMemoryStore(), managerID), http.MethodPost, "/properties", body)
 	if response.Code != http.StatusForbidden {
 		t.Fatalf("POST /properties without manager record status = %d, want %d: %s", response.Code, http.StatusForbidden, response.Body)
+	}
+}
+
+func TestPropertyItemRoutesRequireOwnershipAndSupportUpdateDelete(t *testing.T) {
+	const managerID = "0c3f6a8b-1234-4567-89ab-0123456789ab"
+	const otherManagerID = "1c3f6a8b-1234-4567-89ab-0123456789ab"
+	const propertyID = "2c3f6a8b-1234-4567-89ab-0123456789ab"
+	store := newMemoryStore()
+	store.records["managers"][managerID] = map[string]any{"id": int64(42), "manager_id": managerID}
+	store.records["managers"][otherManagerID] = map[string]any{"id": int64(43), "manager_id": otherManagerID}
+	store.records["properties"][propertyID] = map[string]any{
+		"property_id": propertyID,
+		"manager_id":  int64(42),
+		"type":        "apartment",
+		"title":       "Old title",
+		"address":     "1 Bay Street",
+		"rate":        100,
+	}
+
+	router := newTestRouterWithManager(store, managerID)
+	get := performRequest(router, http.MethodGet, "/properties/"+propertyID, "")
+	if get.Code != http.StatusOK || !strings.Contains(get.Body.String(), "Old title") {
+		t.Fatalf("GET property response = %d %s", get.Code, get.Body)
+	}
+
+	body := `{"type":"apartment","title":"Updated title","address":"1 Bay Street","rate":125,"amenities":["Wi-Fi"],"image_url":[]}`
+	updated := performRequest(router, http.MethodPut, "/properties/"+propertyID, body)
+	if updated.Code != http.StatusOK || !strings.Contains(updated.Body.String(), "Updated title") {
+		t.Fatalf("PUT property response = %d %s", updated.Code, updated.Body)
+	}
+	if store.records["properties"][propertyID]["manager_id"] != int64(42) {
+		t.Fatalf("property owner changed during update: %#v", store.records["properties"][propertyID]["manager_id"])
+	}
+	withUntrustedOwner := performRequest(
+		router,
+		http.MethodPut,
+		"/properties/"+propertyID,
+		`{"type":"apartment","title":"Updated title","address":"1 Bay Street","rate":125,"manager_id":43}`,
+	)
+	if withUntrustedOwner.Code != http.StatusBadRequest {
+		t.Fatalf("PUT property with manager_id status = %d, want %d", withUntrustedOwner.Code, http.StatusBadRequest)
+	}
+
+	otherManagerRouter := newTestRouterWithManager(store, otherManagerID)
+	for _, method := range []string{http.MethodGet, http.MethodPut, http.MethodDelete} {
+		response := performRequest(otherManagerRouter, method, "/properties/"+propertyID, body)
+		if response.Code != http.StatusForbidden {
+			t.Errorf("%s property as another manager status = %d, want %d: %s", method, response.Code, http.StatusForbidden, response.Body)
+		}
+	}
+	if _, ok := store.records["properties"][propertyID]; !ok {
+		t.Fatal("property was deleted by another manager")
+	}
+
+	deleted := performRequest(router, http.MethodDelete, "/properties/"+propertyID, "")
+	if deleted.Code != http.StatusNoContent {
+		t.Fatalf("DELETE property status = %d, want %d: %s", deleted.Code, http.StatusNoContent, deleted.Body)
+	}
+	missing := performRequest(router, http.MethodGet, "/properties/"+propertyID, "")
+	if missing.Code != http.StatusNotFound {
+		t.Fatalf("GET deleted property status = %d, want %d", missing.Code, http.StatusNotFound)
 	}
 }
 

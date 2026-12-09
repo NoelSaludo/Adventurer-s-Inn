@@ -63,7 +63,11 @@ func main() {
 	})
 
 	api := router.Group("/", gatewayapi.SupabaseAuthMiddleware(supabaseURL, supabaseKey))
-	gatewayapi.RegisterRoutes(api, gatewayapi.NewSupabaseStore(supabaseURL, supabaseKey), reservationClient)
+	gatewayapi.RegisterRoutes(api, gatewayapi.NewSupabaseStore(
+		supabaseURL,
+		supabaseKey,
+		os.Getenv("PROPERTY_IMAGES_BUCKET"),
+	), reservationClient)
 
 	if err := router.Run("localhost:8080"); err != nil {
 		log.Fatalf("gateway: %v", err)
