@@ -1,10 +1,19 @@
 /* eslint-disable @next/next/no-html-link-for-pages */
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { getAuthenticatedReservationRequests, getAuthenticatedReservations } from "@/lib/manager-data";
-import type { ReservationRequestRow, ReservationRow } from "@/lib/supabase/database.types";
+import {
+  getAuthenticatedReservationRequestPage,
+  getAuthenticatedReservationRequests,
+  getAuthenticatedReservations,
+} from "@/lib/manager-data";
+import type {
+  ReservationRequestPage,
+  ReservationRequestRow,
+  ReservationRow,
+} from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
 import { ReservationRequestsList } from "@/app/components/reservation-requests-list";
+import { ActivityLogTabs } from "@/app/components/activity-log-tabs";
 
 export const instant = false;
 
@@ -22,9 +31,16 @@ async function signOut() {
   redirect("/login");
 }
 
-export default async function ManagerSectionPage({ params }: { params: Promise<{ section: string }> }) {
+export default async function ManagerSectionPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ section: string }>;
+  searchParams: Promise<{ page?: string | string[]; sort?: string | string[] }>;
+}) {
   await connection();
   const { section } = await params;
+  const { page: requestedPage, sort: requestedSort } = await searchParams;
   if (section === "property") redirect("/properties");
   const current = sections[section];
   if (!current) redirect("/dashboard");
@@ -37,6 +53,8 @@ export default async function ManagerSectionPage({ params }: { params: Promise<{
   let reservations: ReservationRow[] | null = null;
   let reservationError: string | null = null;
   let requestsByReservation: Record<string, { requests: ReservationRequestRow[] | null; error: string | null }> = {};
+  let reservationRequestPage: ReservationRequestPage | null = null;
+  let reservationRequestPageError: string | null = null;
 
   if (section === "reservations") {
     const { data: { session }, error: sessionError } = await supabase.auth.getSession();
@@ -53,6 +71,14 @@ export default async function ManagerSectionPage({ params }: { params: Promise<{
         requestResults.map(({ reservationID, result }) => [reservationID, result]),
       );
     }
+  } else if (section === "activity-log") {
+    const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError || !session || session.user.id !== user.id) redirect("/login");
+    const page = typeof requestedPage === "string" ? requestedPage : "1";
+    const sort = typeof requestedSort === "string" ? requestedSort : "desc";
+    const result = await getAuthenticatedReservationRequestPage(session.access_token, page, sort);
+    reservationRequestPage = result.result;
+    reservationRequestPageError = result.error;
   }
 
   const nav = Object.entries(sections);
@@ -89,7 +115,9 @@ export default async function ManagerSectionPage({ params }: { params: Promise<{
               <h1>{current.label}</h1>
               <p>{current.description}</p>
             </div>
-            {section === "channel-sync"
+            {section === "activity-log"
+              ? null
+              : section === "channel-sync"
               ? <span className="coming-soon">{current.action}</span>
               : <button className="availability-button" type="button">{current.action}</button>}
           </div>
@@ -98,6 +126,17 @@ export default async function ManagerSectionPage({ params }: { params: Promise<{
             ? <ReservationList reservations={reservations} error={reservationError} requestsByReservation={requestsByReservation} />
             : section === "channel-sync"
               ? <ChannelSyncList />
+              : section === "activity-log"
+                ? (
+                  <ActivityLogTabs
+                    requests={reservationRequestPage?.requests ?? null}
+                    error={reservationRequestPageError}
+                    page={reservationRequestPage?.page ?? 1}
+                    pageSize={reservationRequestPage?.page_size ?? 10}
+                    sortDirection={reservationRequestPage?.sort ?? "desc"}
+                    total={reservationRequestPage?.total ?? 0}
+                  />
+                )
               : (
               <section className="section-placeholder">
                 <span className="dashboard-icon">⌂</span>

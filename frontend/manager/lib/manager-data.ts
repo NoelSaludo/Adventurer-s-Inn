@@ -1,6 +1,7 @@
 import type {
   ManagerRow,
   PropertyRow,
+  ReservationRequestPage,
   ReservationRequestRow,
   ReservationRow,
 } from "@/lib/supabase/database.types";
@@ -132,6 +133,27 @@ export async function getAuthenticatedReservationRequests(
     }
     if (error instanceof ManagerApiError) return { requests: null, error: error.message };
     if (error instanceof TypeError) return { requests: null, error: "Manager API is unavailable. Try again later." };
+    throw error;
+  }
+}
+
+export async function getAuthenticatedReservationRequestPage(
+  accessToken: string,
+  page: string,
+  sort: string,
+): Promise<{ result: ReservationRequestPage | null; error: string | null }> {
+  try {
+    const result = await managerApi.get<ReservationRequestPage>(
+      accessToken,
+      `/reservation-requests?page=${encodeURIComponent(page)}&sort=${encodeURIComponent(sort)}`,
+    );
+    return { result, error: null };
+  } catch (error) {
+    if (error instanceof ManagerApiError && error.status === 404) {
+      return { result: null, error: "The reservation request activity endpoint is not available." };
+    }
+    if (error instanceof ManagerApiError) return { result: null, error: error.message };
+    if (error instanceof TypeError) return { result: null, error: "Manager API is unavailable. Try again later." };
     throw error;
   }
 }

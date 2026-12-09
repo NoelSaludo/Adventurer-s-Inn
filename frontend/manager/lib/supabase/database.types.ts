@@ -40,6 +40,14 @@ export type ReservationRequestRow = {
   created_at: string;
 };
 
+export type ReservationRequestPage = {
+  requests: ReservationRequestRow[];
+  page: number;
+  page_size: number;
+  sort: "asc" | "desc";
+  total: number;
+};
+
 export type Database = {
   public: {
     Tables: {

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/supabase-community/postgrest-go"
 	supabase "github.com/supabase-community/supabase-go"
 )
 
@@ -42,6 +43,28 @@ func (s *SupabaseStore) List(ctx context.Context, table string) (json.RawMessage
 		return nil, err
 	}
 	return json.RawMessage(data), nil
+}
+
+func (s *SupabaseStore) ListReservationRequestsPage(
+	ctx context.Context,
+	offset, limit int,
+	ascending bool,
+) (json.RawMessage, int64, error) {
+	client, err := s.clientFor(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	order := &postgrest.OrderOpts{Ascending: ascending}
+	data, count, err := client.From("reservation_requests").
+		Select("id,reservation_id,source,external_request_id,request_text,created_at", "exact", false).
+		Order("created_at", order).
+		Order("id", order).
+		Range(offset, offset+limit-1, "").
+		Execute()
+	if err != nil {
+		return nil, 0, err
+	}
+	return json.RawMessage(data), count, nil
 }
 
 func (s *SupabaseStore) Get(ctx context.Context, table, idColumn, id string) (json.RawMessage, error) {

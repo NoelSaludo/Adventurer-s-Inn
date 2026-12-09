@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"sort"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -20,10 +22,11 @@ type memoryStore struct {
 
 func newMemoryStore() *memoryStore {
 	return &memoryStore{records: map[string]map[string]map[string]any{
-		"travelers":         {},
-		"managers":          {},
-		"properties":        {},
-		"rented_properties": {},
+		"travelers":            {},
+		"managers":             {},
+		"properties":           {},
+		"rented_properties":    {},
+		"reservation_requests": {},
 	}}
 }
 
@@ -34,6 +37,32 @@ func (s *memoryStore) List(_ context.Context, table string) (json.RawMessage, er
 	}
 	data, err := json.Marshal(rows)
 	return data, err
+}
+
+func (s *memoryStore) ListReservationRequestsPage(
+	_ context.Context,
+	offset, limit int,
+	ascending bool,
+) (json.RawMessage, int64, error) {
+	rows := make([]map[string]any, 0, len(s.records["reservation_requests"]))
+	for _, row := range s.records["reservation_requests"] {
+		rows = append(rows, row)
+	}
+	sort.Slice(rows, func(i, j int) bool {
+		if ascending {
+			return rows[i]["id"].(int) < rows[j]["id"].(int)
+		}
+		return rows[i]["id"].(int) > rows[j]["id"].(int)
+	})
+	total := int64(len(rows))
+	if offset >= len(rows) {
+		rows = rows[:0]
+	} else {
+		end := min(offset+limit, len(rows))
+		rows = rows[offset:end]
+	}
+	data, err := json.Marshal(rows)
+	return data, total, err
 }
 
 func (s *memoryStore) Get(_ context.Context, table, idColumn, id string) (json.RawMessage, error) {
@@ -255,6 +284,68 @@ func TestReservationCollectionList(t *testing.T) {
 	}
 }
 
+func TestReservationRequestsPageRoute(t *testing.T) {
+	store := newMemoryStore()
+	for id := 1; id <= 12; id++ {
+		key := strconv.Itoa(id)
+		store.records["reservation_requests"][key] = map[string]any{
+			"id":             id,
+			"reservation_id": id + 100,
+			"source":         "Booking.com",
+			"request_text":   "Request " + key,
+			"created_at":     "2026-12-08T10:00:00Z",
+		}
+	}
+	router := newTestRouter(store)
+
+	var result struct {
+		Requests []map[string]any `json:"requests"`
+		Page     int              `json:"page"`
+		PageSize int              `json:"page_size"`
+		Sort     string           `json:"sort"`
+		Total    int              `json:"total"`
+	}
+	firstPage := performRequest(router, http.MethodGet, "/reservation-requests", "")
+	if firstPage.Code != http.StatusOK {
+		t.Fatalf("GET first reservation request page status = %d, want %d: %s", firstPage.Code, http.StatusOK, firstPage.Body)
+	}
+	if err := json.Unmarshal(firstPage.Body.Bytes(), &result); err != nil {
+		t.Fatalf("decode first reservation request page: %v", err)
+	}
+	if result.Page != 1 || result.PageSize != 10 || result.Sort != "desc" || result.Total != 12 || len(result.Requests) != 10 {
+		t.Fatalf("unexpected first-page metadata or row count: %#v", result)
+	}
+
+	response := performRequest(router, http.MethodGet, "/reservation-requests?page=2", "")
+	if response.Code != http.StatusOK {
+		t.Fatalf("GET reservation request page status = %d, want %d: %s", response.Code, http.StatusOK, response.Body)
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
+		t.Fatalf("decode reservation request page: %v", err)
+	}
+	if result.Page != 2 || result.PageSize != 10 || result.Total != 12 || len(result.Requests) != 2 {
+		t.Fatalf("unexpected page metadata or row count: %#v", result)
+	}
+	if result.Requests[0]["id"] != float64(2) || result.Requests[1]["id"] != float64(1) {
+		t.Fatalf("page rows are not ordered newest first: %#v", result.Requests)
+	}
+
+	ascending := performRequest(router, http.MethodGet, "/reservation-requests?sort=asc", "")
+	if err := json.Unmarshal(ascending.Body.Bytes(), &result); err != nil {
+		t.Fatalf("decode ascending reservation request page: %v", err)
+	}
+	if ascending.Code != http.StatusOK || result.Sort != "asc" || result.Requests[0]["id"] != float64(1) {
+		t.Fatalf("ascending reservation request page = %d %#v", ascending.Code, result)
+	}
+
+	for _, query := range []string{"page=0", "page=-1", "page=invalid", "sort=unexpected"} {
+		invalid := performRequest(router, http.MethodGet, "/reservation-requests?"+query, "")
+		if invalid.Code != http.StatusBadRequest {
+			t.Errorf("GET reservation request query %q status = %d, want %d", query, invalid.Code, http.StatusBadRequest)
+		}
+	}
+}
+
 func TestReservationRequestsRoute(t *testing.T) {
 	const reservationID = "123e4567-e89b-12d3-a456-426614174000"
 	service := &reservationRequestServiceStub{
@@ -447,5 +538,47 @@ func TestSupabaseStorePropertyListIncludesType(t *testing.T) {
 	}
 	if !strings.Contains(string(result), `"type":"apartment"`) {
 		t.Fatalf("property list response = %q, expected type column", result)
+	}
+}
+
+func TestSupabaseStoreListsReservationRequestPage(t *testing.T) {
+	seenOrders := map[string]bool{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/rest/v1/reservation_requests" {
+			t.Errorf("request path = %q, want /rest/v1/reservation_requests", r.URL.Path)
+		}
+		query := r.URL.Query()
+		orderBy := query.Get("order")
+		seenOrders[orderBy] = true
+		if query.Get("select") != "id,reservation_id,source,external_request_id,request_text,created_at" ||
+			query.Get("offset") != "10" ||
+			query.Get("limit") != "10" ||
+			(orderBy != "created_at.desc.nullslast,id.desc.nullslast" &&
+				orderBy != "created_at.asc.nullslast,id.asc.nullslast") {
+			t.Errorf("unexpected reservation request page query: %s", r.URL.RawQuery)
+		}
+		if !strings.Contains(r.Header.Get("Prefer"), "count=exact") {
+			t.Errorf("Prefer header = %q, want exact count", r.Header.Get("Prefer"))
+		}
+		w.Header().Set("Content-Range", "10-19/23")
+		_, _ = w.Write([]byte(`[{"id":13,"reservation_id":42,"source":"Booking.com","request_text":"Late check-in","created_at":"2026-12-08T10:00:00Z"}]`))
+	}))
+	defer server.Close()
+
+	store := NewSupabaseStore(server.URL, "test-key")
+	ctx := context.WithValue(context.Background(), bearerTokenContextKey{}, "manager-token")
+	result, total, err := store.ListReservationRequestsPage(ctx, 10, 10, false)
+	if err != nil {
+		t.Fatalf("ListReservationRequestsPage() error = %v", err)
+	}
+	if total != 23 || !strings.Contains(string(result), `"id":13`) {
+		t.Fatalf("page result = %s, total = %d", result, total)
+	}
+	if _, _, err := store.ListReservationRequestsPage(ctx, 10, 10, true); err != nil {
+		t.Fatalf("ListReservationRequestsPage() ascending error = %v", err)
+	}
+	if !seenOrders["created_at.desc.nullslast,id.desc.nullslast"] ||
+		!seenOrders["created_at.asc.nullslast,id.asc.nullslast"] {
+		t.Fatalf("reservation request sort orders were not both sent: %#v", seenOrders)
 	}
 }

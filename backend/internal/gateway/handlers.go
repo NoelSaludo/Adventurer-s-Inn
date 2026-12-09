@@ -23,12 +23,14 @@ import (
 )
 
 var (
-	ErrNotFound = errors.New("record not found")
-	uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+	ErrNotFound                 = errors.New("record not found")
+	uuidPattern                 = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+	reservationRequestsPageSize = 10
 )
 
 type Store interface {
 	List(ctx context.Context, table string) (json.RawMessage, error)
+	ListReservationRequestsPage(ctx context.Context, offset, limit int, ascending bool) (json.RawMessage, int64, error)
 	Get(ctx context.Context, table, idColumn, id string) (json.RawMessage, error)
 	Create(ctx context.Context, table string, values map[string]any) (json.RawMessage, error)
 	Update(ctx context.Context, table, idColumn, id string, values map[string]any) (json.RawMessage, error)
@@ -82,6 +84,7 @@ func RegisterRoutes(routes gin.IRoutes, store Store, reservationService reservat
 	registerResource(routes, store, managers)
 	registerPropertyList(routes, store)
 	registerReservationList(routes, store)
+	registerReservationRequestsPage(routes, store)
 	registerReservationRequestList(routes, reservationService)
 }
 
@@ -160,6 +163,52 @@ func registerReservationList(routes gin.IRoutes, store Store) {
 			return
 		}
 		c.Data(http.StatusOK, "application/json; charset=utf-8", result)
+	})
+}
+
+func registerReservationRequestsPage(routes gin.IRoutes, store Store) {
+	routes.GET("/reservation-requests", func(c *gin.Context) {
+		page := 1
+		if value := c.Query("page"); value != "" {
+			parsed, err := strconv.Atoi(value)
+			if err != nil || parsed < 1 {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "page must be a positive integer"})
+				return
+			}
+			page = parsed
+		}
+		sortDirection := strings.ToLower(strings.TrimSpace(c.Query("sort")))
+		if sortDirection == "" {
+			sortDirection = "desc"
+		}
+		if sortDirection != "asc" && sortDirection != "desc" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "sort must be asc or desc"})
+			return
+		}
+		maxPage := (int(^uint(0)>>1)-(reservationRequestsPageSize-1))/reservationRequestsPageSize + 1
+		if page > maxPage {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "page is too large"})
+			return
+		}
+
+		offset := (page - 1) * reservationRequestsPageSize
+		requests, total, err := store.ListReservationRequestsPage(
+			c.Request.Context(),
+			offset,
+			reservationRequestsPageSize,
+			sortDirection == "asc",
+		)
+		if err != nil {
+			writeStoreError(c, "reservation requests", "list page", err)
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{
+			"requests":  requests,
+			"page":      page,
+			"page_size": reservationRequestsPageSize,
+			"sort":      sortDirection,
+			"total":     total,
+		})
 	})
 }
 
