@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getAuthenticatedReservationRequests, getAuthenticatedReservations } from "@/lib/manager-data";
 import type { ReservationRequestRow, ReservationRow } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
-import { ReservationRequestsDialog } from "@/app/components/reservation-requests-dialog";
+import { ReservationRequestsList } from "@/app/components/reservation-requests-list";
 
 export const instant = false;
 
@@ -142,7 +142,7 @@ function ReservationList({
                 <span>Check-in <small>{formatReservationDate(reservation.checkin_at)}</small></span>
                 <span>Check-out <small>{formatReservationDate(reservation.checkout_at)}</small></span>
               </div>
-              <ReservationRequestsDialog
+              <ReservationRequestsList
                 reservationId={reservation.rent_id}
                 requests={requestsByReservation[reservation.rent_id]?.requests ?? null}
                 error={requestsByReservation[reservation.rent_id]?.error ?? null}

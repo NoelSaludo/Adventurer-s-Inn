@@ -1,14 +1,28 @@
 package main
 
 import (
+	"context"
 	"time"
 
 	reservationpb "adventurers-inn.com/m/internal/proto/reservation"
 	supabasepb "adventurers-inn.com/m/internal/proto/supabase"
 	id "adventurers-inn.com/m/internal/utils/Id"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 )
+
+func withSupabaseAuthorization(ctx context.Context) context.Context {
+	incoming, ok := metadata.FromIncomingContext(ctx)
+	if !ok {
+		return ctx
+	}
+	authorization := incoming.Get("authorization")
+	if len(authorization) == 0 {
+		return ctx
+	}
+	return metadata.AppendToOutgoingContext(ctx, "authorization", authorization[0])
+}
 
 func reservationFromCreate(req *reservationpb.CreateReservationRequest) (
 	*reservationpb.Reservation,

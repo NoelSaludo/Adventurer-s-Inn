@@ -11,6 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/metadata"
 )
 
 type memoryStore struct {
@@ -97,14 +98,16 @@ type reservationRequestServiceStub struct {
 	response *reservationpb.GetReservationRequestsResponse
 	err      error
 	request  *reservationpb.GetReservationRequestsRequest
+	ctx      context.Context
 }
 
 func (s *reservationRequestServiceStub) GetReservationRequests(
-	_ context.Context,
+	ctx context.Context,
 	request *reservationpb.GetReservationRequestsRequest,
 	_ ...grpc.CallOption,
 ) (*reservationpb.GetReservationRequestsResponse, error) {
 	s.request = request
+	s.ctx = ctx
 	return s.response, s.err
 }
 
@@ -290,6 +293,59 @@ func TestReservationRequestsRoute(t *testing.T) {
 	invalid := performRequest(router, http.MethodGet, "/reservation-requests/not-a-uuid", "")
 	if invalid.Code != http.StatusBadRequest {
 		t.Fatalf("invalid reservation request status = %d, want %d", invalid.Code, http.StatusBadRequest)
+	}
+}
+
+func TestReservationRequestsRouteReturnsEmptyArray(t *testing.T) {
+	const reservationID = "123e4567-e89b-12d3-a456-426614174000"
+	service := &reservationRequestServiceStub{
+		response: &reservationpb.GetReservationRequestsResponse{
+			Status: &reservationpb.Status{HttpStatus: http.StatusOK},
+		},
+	}
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	RegisterRoutes(router, newMemoryStore(), service)
+
+	response := performRequest(router, http.MethodGet, "/reservations/"+reservationID+"/requests", "")
+	if response.Code != http.StatusOK {
+		t.Fatalf("GET reservation requests status = %d, want %d: %s", response.Code, http.StatusOK, response.Body)
+	}
+	if strings.TrimSpace(response.Body.String()) != "[]" {
+		t.Fatalf("GET empty reservation requests response = %q, want []", response.Body.String())
+	}
+}
+
+func TestReservationRequestsRouteForwardsAuthenticatedUserToken(t *testing.T) {
+	const reservationID = "123e4567-e89b-12d3-a456-426614174000"
+	service := &reservationRequestServiceStub{
+		response: &reservationpb.GetReservationRequestsResponse{
+			Status: &reservationpb.Status{HttpStatus: http.StatusOK},
+		},
+	}
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	RegisterRoutes(router, newMemoryStore(), service)
+
+	request := httptest.NewRequest(
+		http.MethodGet,
+		"/reservations/"+reservationID+"/requests",
+		nil,
+	).WithContext(context.WithValue(
+		context.Background(),
+		bearerTokenContextKey{},
+		"manager-token",
+	))
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, request)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("GET reservation requests status = %d, want %d", response.Code, http.StatusOK)
+	}
+	outgoing, ok := metadata.FromOutgoingContext(service.ctx)
+	if !ok || len(outgoing.Get("authorization")) != 1 ||
+		outgoing.Get("authorization")[0] != "Bearer manager-token" {
+		t.Fatalf("outgoing gRPC authorization = %v, want manager bearer token", outgoing.Get("authorization"))
 	}
 }
 

@@ -8,17 +8,37 @@ package main
 
 import (
 	model "adventurers-inn.com/m/internal/model"
+	"context"
+	"errors"
 	supabase "github.com/supabase-community/supabase-go"
 	"strconv"
+
+	"google.golang.org/grpc/metadata"
 )
 
 type supabaseRepository struct {
 	client *supabase.Client
+	url    string
+	key    string
 }
 
-// newSupabaseRepository creates a new instance of supabaseRepository with the provided Supabase client.
-func newSupabaseRepository(client *supabase.Client) *supabaseRepository {
-	return &supabaseRepository{client: client}
+// newSupabaseRepository creates a repository with a shared default client and request credentials.
+func newSupabaseRepository(client *supabase.Client, url, key string) *supabaseRepository {
+	return &supabaseRepository{client: client, url: url, key: key}
+}
+
+func (r *supabaseRepository) authenticatedClient(ctx context.Context) (*supabase.Client, error) {
+	incoming, ok := metadata.FromIncomingContext(ctx)
+	if !ok {
+		return nil, errors.New("missing authenticated Supabase request context")
+	}
+	authorization := incoming.Get("authorization")
+	if len(authorization) == 0 {
+		return nil, errors.New("missing Supabase authorization header")
+	}
+	return supabase.NewClient(r.url, r.key, &supabase.ClientOptions{
+		Headers: map[string]string{"Authorization": authorization[0]},
+	})
 }
 
 func (r *supabaseRepository) GetTraveler(uuid string) (*model.TravelerDB, error) {
@@ -129,9 +149,13 @@ func (r *supabaseRepository) DeleteProperty(uuid string) (int32, error) {
 	return 200, nil
 }
 
-func (r *supabaseRepository) GetRentedProperty(uuid string) (*model.RentedPropertyDB, error) {
+func (r *supabaseRepository) GetRentedProperty(ctx context.Context, uuid string) (*model.RentedPropertyDB, error) {
+	client, err := r.authenticatedClient(ctx)
+	if err != nil {
+		return nil, err
+	}
 	rentedProperties := []*model.RentedPropertyDB{}
-	_, err := r.client.From("rented_properties").Select("*", "missing", false).Eq("rent_id", uuid).ExecuteTo(&rentedProperties)
+	_, err = client.From("rented_properties").Select("*", "missing", false).Eq("rent_id", uuid).ExecuteTo(&rentedProperties)
 	if err != nil {
 		return nil, err
 	}
@@ -141,9 +165,13 @@ func (r *supabaseRepository) GetRentedProperty(uuid string) (*model.RentedProper
 	return rentedProperties[0], nil
 }
 
-func (r *supabaseRepository) ListReservationRequests(reservationID int64) ([]model.ReservationRequestDB, error) {
+func (r *supabaseRepository) ListReservationRequests(ctx context.Context, reservationID int64) ([]model.ReservationRequestDB, error) {
+	client, err := r.authenticatedClient(ctx)
+	if err != nil {
+		return nil, err
+	}
 	requests := []model.ReservationRequestDB{}
-	_, err := r.client.From("reservation_requests").
+	_, err = client.From("reservation_requests").
 		Select("id,reservation_id,source,external_request_id,request_text,created_at", "", false).
 		Eq("reservation_id", strconv.FormatInt(reservationID, 10)).
 		ExecuteTo(&requests)

@@ -18,6 +18,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 )
 
@@ -173,8 +174,12 @@ func registerReservationRequestList(routes gin.IRoutes, reservationService reser
 			return
 		}
 
+		ctx := c.Request.Context()
+		if token := bearerTokenFromContext(ctx); token != "" {
+			ctx = metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+token)
+		}
 		response, err := reservationService.GetReservationRequests(
-			c.Request.Context(),
+			ctx,
 			&reservationpb.GetReservationRequestsRequest{ReservationId: reservationID},
 		)
 		if err != nil {
@@ -202,7 +207,11 @@ func registerReservationRequestList(routes gin.IRoutes, reservationService reser
 			c.JSON(httpStatus, gin.H{"error": response.GetStatus().GetHttpMessage()})
 			return
 		}
-		c.JSON(http.StatusOK, response.GetRequests())
+		requests := response.GetRequests()
+		if requests == nil {
+			requests = []*reservationpb.ReservationRequest{}
+		}
+		c.JSON(http.StatusOK, requests)
 	}
 
 	routes.GET("/reservation-requests/:id", handler)

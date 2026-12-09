@@ -51,8 +51,8 @@ type travelerRepository interface {
 	UpdateProperty(model.Property) (int32, error)
 	DeleteProperty(string) (int32, error)
 
-	GetRentedProperty(string) (*model.RentedPropertyDB, error)
-	ListReservationRequests(int64) ([]model.ReservationRequestDB, error)
+	GetRentedProperty(context.Context, string) (*model.RentedPropertyDB, error)
+	ListReservationRequests(context.Context, int64) ([]model.ReservationRequestDB, error)
 	CreateRentedProperty(model.RentedPropertyDB) (int32, error)
 	UpdateRentedProperty(model.RentedPropertyDB) (int32, error)
 	DeleteRentedProperty(string) (int32, error)
@@ -384,7 +384,7 @@ func (s *SupabaseServer) DeleteProperty(ctx context.Context, req *pb.PropertyID)
 
 func (s *SupabaseServer) GetRentedProp(ctx context.Context, req *pb.RentedPropID) (
 	*pb.GetRentedPropResponse, error) {
-	rentedProperty, err := s.repository.GetRentedProperty(req.GetVal())
+	rentedProperty, err := s.repository.GetRentedProperty(ctx, req.GetVal())
 	if err != nil {
 		return nil, err
 	}
@@ -419,7 +419,7 @@ func (s *SupabaseServer) GetReservationRequests(ctx context.Context, req *pb.Res
 		}, nil
 	}
 
-	requests, err := s.repository.ListReservationRequests(reservationID)
+	requests, err := s.repository.ListReservationRequests(ctx, reservationID)
 	if err != nil {
 		return nil, err
 	}
@@ -640,7 +640,14 @@ func main() {
 	if err != nil {
 		log.Fatalf("supabase client: %v", err)
 	}
-	pb.RegisterSupabaseServiceServer(srv, NewSupabaseServer(newSupabaseRepository(client)))
+	pb.RegisterSupabaseServiceServer(
+		srv,
+		NewSupabaseServer(newSupabaseRepository(
+			client,
+			os.Getenv("SUPABASE_URL"),
+			os.Getenv("SUPABASE_KEY"),
+		)),
+	)
 	log.Fatal(srv.Serve(lis))
 
 	log.Printf("Supabase gRPC server is running on port 50055")

@@ -35,7 +35,7 @@ func (s *reservationServer) GetReservation(ctx context.Context,
 		return nil, err
 	}
 
-	res, err := s.supabase.GetRentedProp(ctx, &supabasepb.RentedPropID{Val: req.GetId()})
+	res, err := s.supabase.GetRentedProp(withSupabaseAuthorization(ctx), &supabasepb.RentedPropID{Val: req.GetId()})
 	if err != nil {
 		return nil, downstreamError(err)
 	}
@@ -60,9 +60,10 @@ func (s *reservationServer) GetReservationRequests(ctx context.Context,
 	if err := id.ValidateID(req.GetReservationId()); err != nil {
 		return nil, err
 	}
+	supabaseCtx := withSupabaseAuthorization(ctx)
 
 	reservation, err := s.supabase.GetRentedProp(
-		ctx,
+		supabaseCtx,
 		&supabasepb.RentedPropID{Val: req.GetReservationId()},
 	)
 	if err != nil {
@@ -82,7 +83,7 @@ func (s *reservationServer) GetReservationRequests(ctx context.Context,
 	}
 
 	response, err := s.supabase.GetReservationRequests(
-		ctx,
+		supabaseCtx,
 		&supabasepb.ReservationRequestsQuery{ReservationId: reservationRowID},
 	)
 	if err != nil {

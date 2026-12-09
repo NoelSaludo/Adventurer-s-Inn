@@ -9,6 +9,7 @@ import (
 	id "adventurers-inn.com/m/internal/utils/Id"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 )
 
@@ -17,22 +18,30 @@ type reservationSupabaseStub struct {
 	reservationResponse *supabasepb.GetRentedPropResponse
 	requestResponse     *supabasepb.GetReservationRequestsResponse
 	requestedRowID      int64
+	reservationAuth     []string
+	requestAuth         []string
 }
 
 func (s *reservationSupabaseStub) GetRentedProp(
-	context.Context,
-	*supabasepb.RentedPropID,
-	...grpc.CallOption,
+	ctx context.Context,
+	_ *supabasepb.RentedPropID,
+	_ ...grpc.CallOption,
 ) (*supabasepb.GetRentedPropResponse, error) {
+	if outgoing, ok := metadata.FromOutgoingContext(ctx); ok {
+		s.reservationAuth = outgoing.Get("authorization")
+	}
 	return s.reservationResponse, nil
 }
 
 func (s *reservationSupabaseStub) GetReservationRequests(
-	_ context.Context,
+	ctx context.Context,
 	request *supabasepb.ReservationRequestsQuery,
 	_ ...grpc.CallOption,
 ) (*supabasepb.GetReservationRequestsResponse, error) {
 	s.requestedRowID = request.GetReservationId()
+	if outgoing, ok := metadata.FromOutgoingContext(ctx); ok {
+		s.requestAuth = outgoing.Get("authorization")
+	}
 	return s.requestResponse, nil
 }
 
@@ -97,8 +106,12 @@ func TestGetReservationRequestsResolvesReservationAndMapsRequests(t *testing.T) 
 		},
 	}
 
-	response, err := newReservationServer(supabase).GetReservationRequests(
+	ctx := metadata.NewIncomingContext(
 		context.Background(),
+		metadata.Pairs("authorization", "Bearer manager-token"),
+	)
+	response, err := newReservationServer(supabase).GetReservationRequests(
+		ctx,
 		&reservationpb.GetReservationRequestsRequest{ReservationId: reservationID},
 	)
 	if err != nil {
@@ -106,6 +119,11 @@ func TestGetReservationRequestsResolvesReservationAndMapsRequests(t *testing.T) 
 	}
 	if supabase.requestedRowID != 42 {
 		t.Fatalf("request query reservation_id = %d, want 42", supabase.requestedRowID)
+	}
+	if len(supabase.reservationAuth) != 1 || supabase.reservationAuth[0] != "Bearer manager-token" ||
+		len(supabase.requestAuth) != 1 || supabase.requestAuth[0] != "Bearer manager-token" {
+		t.Fatalf("Supabase calls did not receive authorization: reservation=%v requests=%v",
+			supabase.reservationAuth, supabase.requestAuth)
 	}
 	if len(response.GetRequests()) != 1 ||
 		response.GetRequests()[0].GetRequestText() != "Late check-in" ||

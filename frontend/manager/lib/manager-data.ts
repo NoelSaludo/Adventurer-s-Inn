@@ -123,7 +123,7 @@ export async function getAuthenticatedReservationRequests(
   try {
     const requests = await managerApi.get<ReservationRequestRow[]>(
       accessToken,
-      `/reservation-requests/${encodeURIComponent(reservationID)}`,
+      `/reservations/${encodeURIComponent(reservationID)}/requests`,
     );
     return { requests, error: null };
   } catch (error) {

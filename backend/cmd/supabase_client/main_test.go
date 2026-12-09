@@ -18,6 +18,7 @@ import (
 	"github.com/supabase-community/supabase-go"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/test/bufconn"
 )
 
@@ -27,11 +28,11 @@ type reservationRequestRepositoryStub struct {
 	reservation *model.RentedPropertyDB
 }
 
-func (r reservationRequestRepositoryStub) GetRentedProperty(string) (*model.RentedPropertyDB, error) {
+func (r reservationRequestRepositoryStub) GetRentedProperty(context.Context, string) (*model.RentedPropertyDB, error) {
 	return r.reservation, nil
 }
 
-func (r reservationRequestRepositoryStub) ListReservationRequests(int64) ([]model.ReservationRequestDB, error) {
+func (r reservationRequestRepositoryStub) ListReservationRequests(context.Context, int64) ([]model.ReservationRequestDB, error) {
 	return r.requests, nil
 }
 
@@ -114,6 +115,9 @@ func TestSupabaseRepositoryResolvesReservationDatabaseID(t *testing.T) {
 		if r.URL.Path != "/rest/v1/rented_properties" || r.URL.Query().Get("rent_id") != "eq."+reservationID {
 			t.Errorf("unexpected reservation query: %s?%s", r.URL.Path, r.URL.RawQuery)
 		}
+		if r.Header.Get("Authorization") != "Bearer manager-token" {
+			t.Errorf("authorization = %q, want manager bearer token", r.Header.Get("Authorization"))
+		}
 		_, _ = w.Write([]byte(`[{"id":42,"rent_id":"` + reservationID + `","property_id":7,"traveler_id":11,"rented_at":"2026-12-08T10:00:00Z","checkin_at":"2026-12-10T10:00:00Z","checkout_at":"2026-12-11T10:00:00Z","created_at":"2026-12-08T10:00:00Z"}]`))
 	}))
 	defer server.Close()
@@ -122,7 +126,12 @@ func TestSupabaseRepositoryResolvesReservationDatabaseID(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create Supabase client: %v", err)
 	}
-	reservation, err := newSupabaseRepository(client).GetRentedProperty(reservationID)
+	repository := newSupabaseRepository(client, server.URL, "test-key")
+	ctx := metadata.NewIncomingContext(
+		context.Background(),
+		metadata.Pairs("authorization", "Bearer manager-token"),
+	)
+	reservation, err := repository.GetRentedProperty(ctx, reservationID)
 	if err != nil {
 		t.Fatalf("GetRentedProperty() error = %v", err)
 	}
@@ -137,6 +146,12 @@ func TestSupabaseRepositoryListsReservationRequests(t *testing.T) {
 			r.URL.Query().Get("reservation_id") != "eq.42" {
 			t.Errorf("unexpected request query: %s?%s", r.URL.Path, r.URL.RawQuery)
 		}
+		if r.Header.Get("Authorization") != "Bearer manager-token" {
+			t.Errorf("authorization = %q, want manager bearer token", r.Header.Get("Authorization"))
+		}
+		if r.Header.Get("apikey") != "test-key" {
+			t.Errorf("apikey = %q, want publishable API key", r.Header.Get("apikey"))
+		}
 		_, _ = w.Write([]byte(`[{"id":8,"reservation_id":42,"source":"Booking.com","external_request_id":"external-8","request_text":"Late check-in","created_at":"2026-12-08T10:00:00Z"}]`))
 	}))
 	defer server.Close()
@@ -145,7 +160,12 @@ func TestSupabaseRepositoryListsReservationRequests(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create Supabase client: %v", err)
 	}
-	requests, err := newSupabaseRepository(client).ListReservationRequests(42)
+	repository := newSupabaseRepository(client, server.URL, "test-key")
+	ctx := metadata.NewIncomingContext(
+		context.Background(),
+		metadata.Pairs("authorization", "Bearer manager-token"),
+	)
+	requests, err := repository.ListReservationRequests(ctx, 42)
 	if err != nil {
 		t.Fatalf("ListReservationRequests() error = %v", err)
 	}
