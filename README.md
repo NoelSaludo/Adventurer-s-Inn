@@ -2,7 +2,7 @@
 
 Adventurer's Inn is a property and reservation management system for Philippine hospitality businesses. The repository contains a manager workspace, a tourist-facing client, Go HTTP/gRPC services, and Supabase-backed data storage.
 
-> **Project status:** Manager property browsing, reservations, and reservation-request activity are connected to the backend. Dashboard metrics, channel sync, API access details, payment activity logs, and API-call logs are not yet integrated. The tourist Explore page is a client shell; live property search and booking are not available yet.
+> **Project status:** Manager property browsing and management, reservations, and reservation-request activity are connected to the backend. Channel sync and API access screens currently display illustrative mock data; live channel integrations, API key management, usage logs, and payment activity logs are not integrated. The tourist Explore page is a client shell; live property search and booking are not available yet.
 
 ## Features
 
@@ -10,9 +10,11 @@ Adventurer's Inn is a property and reservation management system for Philippine 
 
 - Supabase Auth login for provisioned manager accounts.
 - Browse properties and filter by availability and property type.
+- Add properties to the manager's listing with property details and availability.
 - View reservations and their reservation requests.
 - Review reservation-request activity with 10 records per page, ascending/descending sorting, and pagination.
-- Dashboard metrics, channel sync, API access, payment logs, and API-call logs are reserved for future integrations.
+- Preview sample channel connections, synchronization activity, API endpoints, and usage in the Channel Sync and API Access screens; the sample records do not represent live services.
+- Dashboard metrics, live channel integrations, API key management, payment logs, and API-call logs are reserved for future integrations.
 
 Manager accounts are provisioned separately by an administrator. The manager login maps the assigned UUID to a synthetic email; the client does not create accounts or bypass row-level security. See [the manager guide](frontend/manager/README.md) for the account mapping and RLS requirements.
 
@@ -137,12 +139,13 @@ The manager gateway routes require a valid Supabase access token unless noted ot
 | --- | --- |
 | `GET /health` | Gateway health check; no manager token required. |
 | `GET /properties` | List properties; accepts `is_rented` and `type` filters. |
+| `POST /properties` | Create a property for the authenticated manager. The gateway assigns its ID, timestamp, and manager ownership. |
 | `GET /reservations` | List reservations. |
 | `GET /reservation-requests?page=1&sort=desc` | List 10 newest reservation requests per page; `sort` accepts `asc` or `desc`. |
 | `GET /reservations/:id/requests` | List requests associated with a reservation. |
 | `/tourists` and `/managers` | Authenticated resource CRUD routes. |
 
-Payment and API-call activity endpoints are not currently available.
+Payment and API-call activity endpoints are not currently available. Channel Sync and API Access screens use illustrative mock data rather than live integrations.
 
 ## Development and tests
 

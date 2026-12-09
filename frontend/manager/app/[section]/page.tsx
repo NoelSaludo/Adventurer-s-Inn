@@ -19,10 +19,35 @@ export const instant = false;
 
 const sections: Record<string, { label: string; description: string; action: string }> = {
   reservations: { label: "Reservations", description: "Track arrivals, departures, and reservation status updates.", action: "View reservations" },
-  "channel-sync": { label: "Channel sync", description: "Review channel connections and synchronization status.", action: "Not connected" },
-  "api-access": { label: "API access", description: "Your gateway credentials and integration documentation will live here.", action: "View API details" },
+  "channel-sync": { label: "Channel sync", description: "Review sample channel connections and synchronization activity.", action: "Sample data" },
+  "api-access": { label: "API access", description: "Explore sample gateway credentials, endpoints, and usage.", action: "Sample data" },
   "activity-log": { label: "Activity log", description: "Review recent changes made in the manager workspace.", action: "View activity" },
 };
+
+const mockChannelConnections = [
+  { channel: "Booking.com", status: "Connected", properties: "8 of 8", lastSync: "Today, 10:42 AM", mode: "Two-way" },
+  { channel: "Agoda", status: "Connected", properties: "6 of 6", lastSync: "Today, 10:18 AM", mode: "Two-way" },
+  { channel: "Airbnb", status: "Needs review", properties: "3 of 4", lastSync: "Today, 9:55 AM", mode: "Review needed" },
+];
+
+const mockSyncActivity = [
+  { time: "Today, 10:42 AM", channel: "Booking.com", detail: "Rates and availability synced for 8 properties.", status: "Complete" },
+  { time: "Today, 10:18 AM", channel: "Agoda", detail: "Reservation and availability sync completed for 6 properties.", status: "Complete" },
+  { time: "Today, 9:55 AM", channel: "Airbnb", detail: "A rate update for Harbor View Suites needs review.", status: "Needs review" },
+];
+
+const mockApiEndpoints = [
+  { method: "GET", path: "/properties", purpose: "List manager properties" },
+  { method: "POST", path: "/properties", purpose: "Create a property listing" },
+  { method: "GET", path: "/reservations", purpose: "List reservations" },
+  { method: "GET", path: "/reservation-requests?page=1&sort=desc", purpose: "Read reservation requests" },
+];
+
+const mockApiUsage = [
+  { time: "Today, 10:42 AM", method: "GET", path: "/properties", status: "200 OK", duration: "82 ms" },
+  { time: "Today, 10:18 AM", method: "GET", path: "/reservations", status: "200 OK", duration: "116 ms" },
+  { time: "Today, 9:51 AM", method: "POST", path: "/properties", status: "201 Created", duration: "204 ms" },
+];
 
 async function signOut() {
   "use server";
@@ -119,6 +144,8 @@ export default async function ManagerSectionPage({
               ? null
               : section === "channel-sync"
               ? <span className="coming-soon">{current.action}</span>
+              : section === "api-access"
+                ? <span className="coming-soon">{current.action}</span>
               : <button className="availability-button" type="button">{current.action}</button>}
           </div>
 
@@ -126,6 +153,8 @@ export default async function ManagerSectionPage({
             ? <ReservationList reservations={reservations} error={reservationError} requestsByReservation={requestsByReservation} />
             : section === "channel-sync"
               ? <ChannelSyncList />
+              : section === "api-access"
+                ? <ApiAccessPanel />
               : section === "activity-log"
                 ? (
                   <ActivityLogTabs
@@ -195,12 +224,175 @@ function ReservationList({
 
 function ChannelSyncList() {
   return (
-    <section className="panel property-list">
-      <div className="panel-heading">
-        <h2>Channel connections</h2>
-        <span className="coming-soon">Not connected</span>
+    <div className="manager-demo-content">
+      <p className="demo-data-notice">Illustrative sample data only. No channel accounts are connected to this workspace.</p>
+      <div className="demo-metrics-grid">
+        <DemoMetric label="Channels connected" value="2 of 3" note="Sample connections" />
+        <DemoMetric label="Properties mapped" value="17" note="Across sample channels" />
+        <DemoMetric label="Needs review" value="1" note="Sample sync issue" />
       </div>
-      <p className="property-list-message">The current manager API does not provide channel connections, sync history, or conflict records.</p>
+
+      <section className="panel property-list">
+        <div className="panel-heading">
+          <h2>Channel connections</h2>
+          <span className="coming-soon">Demo records</span>
+        </div>
+        <div className="demo-table-scroll">
+          <table className="demo-table">
+            <thead>
+              <tr>
+                <th scope="col">Channel</th>
+                <th scope="col">Status</th>
+                <th scope="col">Properties synced</th>
+                <th scope="col">Last sync</th>
+                <th scope="col">Sync mode</th>
+              </tr>
+            </thead>
+            <tbody>
+              {mockChannelConnections.map((connection) => (
+                <tr key={connection.channel}>
+                  <th scope="row">{connection.channel}</th>
+                  <td>
+                    <span className={`demo-status ${connection.status === "Connected" ? "is-connected" : "needs-review"}`}>
+                      {connection.status}
+                    </span>
+                  </td>
+                  <td>{connection.properties}</td>
+                  <td>{connection.lastSync}</td>
+                  <td>{connection.mode}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="panel property-list">
+        <div className="panel-heading">
+          <h2>Recent sync activity</h2>
+          <span className="coming-soon">Sample history</span>
+        </div>
+        <ul className="demo-activity-list">
+          {mockSyncActivity.map((item) => (
+            <li key={`${item.channel}-${item.time}`}>
+              <div>
+                <b>{item.channel}</b>
+                <p>{item.detail}</p>
+              </div>
+              <div className="demo-activity-meta">
+                <span className={`demo-status ${item.status === "Complete" ? "is-connected" : "needs-review"}`}>
+                  {item.status}
+                </span>
+                <time>{item.time}</time>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+function ApiAccessPanel() {
+  return (
+    <div className="manager-demo-content">
+      <p className="demo-data-notice">Illustrative sample data only. Credentials and usage shown here are not real and cannot authenticate requests.</p>
+      <div className="demo-metrics-grid">
+        <DemoMetric label="Requests this month" value="1,284" note="Sample usage" />
+        <DemoMetric label="Successful responses" value="98.6%" note="Sample success rate" />
+        <DemoMetric label="Average response" value="84 ms" note="Sample latency" />
+      </div>
+
+      <section className="panel demo-credentials-panel">
+        <div className="panel-heading">
+          <h2>Gateway credentials</h2>
+          <span className="coming-soon">Demo only</span>
+        </div>
+        <div className="demo-credential-grid">
+          <div>
+            <span className="demo-field-label">API key</span>
+            <code className="demo-secret">Not issued — sample screen</code>
+          </div>
+          <div>
+            <span className="demo-field-label">Gateway URL</span>
+            <code>https://gateway.example.test</code>
+          </div>
+          <div>
+            <span className="demo-field-label">Authentication</span>
+            <span>Supabase bearer token</span>
+          </div>
+          <div>
+            <span className="demo-field-label">Environment</span>
+            <span>Illustrative sandbox</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="panel property-list">
+        <div className="panel-heading">
+          <h2>Available endpoints</h2>
+          <span className="coming-soon">Sample reference</span>
+        </div>
+        <div className="demo-table-scroll">
+          <table className="demo-table">
+            <thead>
+              <tr>
+                <th scope="col">Method</th>
+                <th scope="col">Endpoint</th>
+                <th scope="col">Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              {mockApiEndpoints.map((endpoint) => (
+                <tr key={`${endpoint.method}-${endpoint.path}`}>
+                  <td><span className={`demo-method method-${endpoint.method.toLowerCase()}`}>{endpoint.method}</span></td>
+                  <td><code>{endpoint.path}</code></td>
+                  <td>{endpoint.purpose}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="panel property-list">
+        <div className="panel-heading">
+          <h2>Recent API activity</h2>
+          <span className="coming-soon">Sample history</span>
+        </div>
+        <div className="demo-table-scroll">
+          <table className="demo-table">
+            <thead>
+              <tr>
+                <th scope="col">Time</th>
+                <th scope="col">Request</th>
+                <th scope="col">Response</th>
+                <th scope="col">Duration</th>
+              </tr>
+            </thead>
+            <tbody>
+              {mockApiUsage.map((request) => (
+                <tr key={`${request.time}-${request.path}`}>
+                  <td>{request.time}</td>
+                  <td><code>{request.method} {request.path}</code></td>
+                  <td><span className="demo-status is-connected">{request.status}</span></td>
+                  <td>{request.duration}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function DemoMetric({ label, value, note }: { label: string; value: string; note: string }) {
+  return (
+    <section className="panel demo-metric">
+      <span>{label}</span>
+      <strong>{value}</strong>
+      <small>{note}</small>
     </section>
   );
 }
