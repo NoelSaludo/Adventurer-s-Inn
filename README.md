@@ -11,7 +11,7 @@ Adventurer's Inn is a property and reservation management system for Philippine 
 - Supabase Auth login for provisioned manager accounts.
 - Browse properties and filter by availability and property type.
 - Add properties to the manager's listing with property details and availability.
-- View reservations and their reservation requests.
+- View reservations and expand or collapse each reservation's request list.
 - Review reservation-request activity with 10 records per page, ascending/descending sorting, and pagination.
 - Preview sample channel connections, synchronization activity, API endpoints, and usage in the Channel Sync and API Access screens; the sample records do not represent live services.
 - Dashboard metrics, live channel integrations, API key management, payment logs, and API-call logs are reserved for future integrations.
