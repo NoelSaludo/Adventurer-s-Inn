@@ -39,6 +39,7 @@ func newMemoryStore() *memoryStore {
 		"managers":             {},
 		"properties":           {},
 		"rented_properties":    {},
+		"payments":             {},
 		"reservation_requests": {},
 	}}
 }
@@ -591,6 +592,29 @@ func TestReservationCollectionList(t *testing.T) {
 	}
 	if !strings.Contains(response.Body.String(), "reservation-id") {
 		t.Fatalf("GET /reservations response = %s, expected reservation row", response.Body)
+	}
+}
+
+func TestPaymentCollectionList(t *testing.T) {
+	store := newMemoryStore()
+	store.records["payments"]["payment-id"] = map[string]any{
+		"payment_id":       "payment-id",
+		"rent_id":          14,
+		"payment_provider": "Stripe",
+		"payment_method":   "Card",
+		"amount":           450.0,
+		"discount":         25.0,
+		"status":           "paid",
+		"created_at":       "2026-12-01T10:15:00Z",
+	}
+	router := newTestRouter(store)
+
+	response := performRequest(router, http.MethodGet, "/payments", "")
+	if response.Code != http.StatusOK {
+		t.Fatalf("GET /payments status = %d, want %d: %s", response.Code, http.StatusOK, response.Body)
+	}
+	if !strings.Contains(response.Body.String(), `"payment_id":"payment-id"`) {
+		t.Fatalf("GET /payments response = %s, expected payment row", response.Body)
 	}
 }
 

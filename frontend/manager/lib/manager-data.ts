@@ -1,6 +1,7 @@
 import type {
   ManagerRow,
   NewProperty,
+  PaymentRow,
   PropertyRow,
   ReservationRequestPage,
   ReservationRequestRow,
@@ -276,6 +277,22 @@ export async function getAuthenticatedReservations(
     }
     if (error instanceof ManagerApiError) return { reservations: null, error: error.message };
     if (error instanceof TypeError) return { reservations: null, error: "Manager API is unavailable. Try again later." };
+    throw error;
+  }
+}
+
+export async function getAuthenticatedPayments(
+  accessToken: string,
+): Promise<{ payments: PaymentRow[] | null; error: string | null }> {
+  try {
+    const payments = await managerApi.get<PaymentRow[]>(accessToken, "/payments");
+    return { payments, error: null };
+  } catch (error) {
+    if (error instanceof ManagerApiError && error.status === 404) {
+      return { payments: null, error: "The payment listing endpoint is not available." };
+    }
+    if (error instanceof ManagerApiError) return { payments: null, error: error.message };
+    if (error instanceof TypeError) return { payments: null, error: "Manager API is unavailable. Try again later." };
     throw error;
   }
 }

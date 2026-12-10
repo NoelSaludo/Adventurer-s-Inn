@@ -37,6 +37,7 @@ export default async function PropertiesPage({
     ["Overview", "/dashboard"],
     ["Properties", "/properties"],
     ["Reservations", "/reservations"],
+    ["Payments", "/payments"],
     ["Channel sync", "/channel-sync"],
     ["API access", "/api-access"],
     ["Activity log", "/activity-log"],

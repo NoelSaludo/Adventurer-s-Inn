@@ -101,6 +101,7 @@ func RegisterRoutes(routes gin.IRoutes, store Store, reservationService reservat
 	registerPropertyList(routes, store)
 	registerPropertyImageUploads(routes, store)
 	registerReservationList(routes, store)
+	registerPaymentList(routes, store)
 	registerReservationRequestsPage(routes, store)
 	registerReservationRequestList(routes, reservationService)
 }
@@ -537,6 +538,17 @@ func registerReservationList(routes gin.IRoutes, store Store) {
 		result, err := store.List(c.Request.Context(), "rented_properties")
 		if err != nil {
 			writeStoreError(c, "reservations", "list", err)
+			return
+		}
+		c.Data(http.StatusOK, "application/json; charset=utf-8", result)
+	})
+}
+
+func registerPaymentList(routes gin.IRoutes, store Store) {
+	routes.GET("/payments", func(c *gin.Context) {
+		result, err := store.List(c.Request.Context(), "payments")
+		if err != nil {
+			writeStoreError(c, "payments", "list", err)
 			return
 		}
 		c.Data(http.StatusOK, "application/json; charset=utf-8", result)

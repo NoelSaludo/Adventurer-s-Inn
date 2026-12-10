@@ -61,6 +61,18 @@ export type ReservationRequestPage = {
   total: number;
 };
 
+export type PaymentRow = {
+  id: number;
+  payment_id: string;
+  rent_id: number | null;
+  payment_provider: string;
+  payment_method: string;
+  amount: number;
+  discount: number | null;
+  status: string;
+  created_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {

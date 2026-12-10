@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { ReservationRequestRow } from "@/lib/supabase/database.types";
+import { formatPaymentAmount, formatPaymentDate, sortPayments } from "@/lib/payment-utils";
+import type { PaymentRow, ReservationRequestRow } from "@/lib/supabase/database.types";
 
 const activityCategories = [
   { id: "reservations", label: "Reservations", emptyMessage: "No reservation activity yet." },
@@ -13,6 +14,8 @@ const activityCategories = [
 export function ActivityLogTabs({
   requests,
   error,
+  payments,
+  paymentError,
   page,
   pageSize,
   sortDirection,
@@ -20,6 +23,8 @@ export function ActivityLogTabs({
 }: {
   requests: ReservationRequestRow[] | null;
   error: string | null;
+  payments: PaymentRow[] | null;
+  paymentError: string | null;
   page: number;
   pageSize: number;
   sortDirection: "asc" | "desc";
@@ -36,6 +41,7 @@ export function ActivityLogTabs({
   const selectedSortDirection = selectedCategory === "reservations"
     ? sortDirection
     : emptyListSortDirections[selectedCategory];
+  const sortedPayments = sortPayments(payments ?? [], selectedSortDirection);
 
   function changeSortDirection(direction: "asc" | "desc") {
     if (selectedCategory === "reservations") {
@@ -58,7 +64,7 @@ export function ActivityLogTabs({
               type="button"
             >
               {label}
-              <span>{id === "reservations" ? total : 0}</span>
+              <span>{id === "reservations" ? total : id === "payments" ? payments?.length ?? 0 : 0}</span>
             </button>
           ))}
         </div>
@@ -73,16 +79,36 @@ export function ActivityLogTabs({
           </select>
         </label>
       </div>
-      {selectedCategory !== "reservations"
-        ? <div className="activity-log-empty" role="status">
-          <h2>{selectedActivity?.label}</h2>
-          <p>{selectedActivity?.emptyMessage}</p>
-        </div>
-        : error
-          ? <p className="property-list-message activity-log-message" role="alert">{error}</p>
-          : requests?.length
-            ? <>
-              <ol className="activity-log-list">
+      {selectedCategory === "payments"
+        ? paymentError
+          ? <p className="property-list-message activity-log-message" role="alert">{paymentError}</p>
+          : sortedPayments.length
+            ? <ol className="activity-log-list">
+              {sortedPayments.map((payment) => (
+                <li key={payment.payment_id}>
+                  <p>{formatPaymentAmount(payment.amount)} · {payment.status}</p>
+                  <small>
+                    Payment {payment.payment_id} · {payment.payment_provider} · {payment.payment_method}
+                    {payment.rent_id === null ? "" : ` · Reservation ${payment.rent_id}`}
+                    {payment.discount === null ? "" : ` · Discount ${formatPaymentAmount(payment.discount)}`}
+                    {" · "}{formatPaymentDate(payment.created_at)}
+                  </small>
+                </li>
+              ))}
+            </ol>
+            : <div className="activity-log-empty" role="status">
+              <h2>{selectedActivity?.label}</h2>
+              <p>{selectedActivity?.emptyMessage}</p>
+            </div>
+        : selectedCategory === "api-calls"
+          ? <div className="activity-log-empty" role="status">
+            <h2>{selectedActivity?.label}</h2>
+            <p>{selectedActivity?.emptyMessage}</p>
+          </div>
+          : error
+            ? <p className="property-list-message activity-log-message" role="alert">{error}</p>
+            : requests?.length
+              ? <ol className="activity-log-list">
                 {requests.map((request) => (
                   <li key={request.id}>
                     <p>{request.request_text}</p>
@@ -93,11 +119,10 @@ export function ActivityLogTabs({
                   </li>
                 ))}
               </ol>
-            </>
-            : <div className="activity-log-empty" role="status">
-              <h2>{selectedActivity?.label}</h2>
-              <p>{total > 0 ? "No reservation requests on this page." : selectedActivity?.emptyMessage}</p>
-            </div>}
+              : <div className="activity-log-empty" role="status">
+                <h2>{selectedActivity?.label}</h2>
+                <p>{total > 0 ? "No reservation requests on this page." : selectedActivity?.emptyMessage}</p>
+              </div>}
       {selectedCategory === "reservations" && !error && total > pageSize && (
         <nav className="activity-log-pagination" aria-label="Reservation request pages">
           {page > 1

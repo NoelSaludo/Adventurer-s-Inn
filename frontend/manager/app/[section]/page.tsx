@@ -6,8 +6,10 @@ import {
   getAuthenticatedReservationRequests,
   getAuthenticatedReservations,
   getAuthenticatedManagerFromEmail,
+  getAuthenticatedPayments,
 } from "@/lib/manager-data";
 import type {
+  PaymentRow,
   ReservationRequestPage,
   ReservationRequestRow,
   ReservationRow,
@@ -15,12 +17,14 @@ import type {
 import { createClient } from "@/lib/supabase/server";
 import { ReservationRequestsList } from "@/app/components/reservation-requests-list";
 import { ActivityLogTabs } from "@/app/components/activity-log-tabs";
+import { PaymentsList } from "@/app/components/payments-list";
 import { ManagerAccountMenu } from "@/app/components/manager-account-menu";
 
 export const instant = false;
 
 const sections: Record<string, { label: string; description: string; action: string }> = {
   reservations: { label: "Reservations", description: "Track arrivals, departures, and reservation status updates.", action: "View reservations" },
+  payments: { label: "Payments", description: "Review payment records linked to reservations.", action: "View payments" },
   "channel-sync": { label: "Channel sync", description: "Review sample channel connections and synchronization activity.", action: "Sample data" },
   "api-access": { label: "API access", description: "Explore sample gateway credentials, endpoints, and usage.", action: "Sample data" },
   "activity-log": { label: "Activity log", description: "Review recent changes made in the manager workspace.", action: "View activity" },
@@ -81,6 +85,8 @@ export default async function ManagerSectionPage({
   let requestsByReservation: Record<string, { requests: ReservationRequestRow[] | null; error: string | null }> = {};
   let reservationRequestPage: ReservationRequestPage | null = null;
   let reservationRequestPageError: string | null = null;
+  let payments: PaymentRow[] | null = null;
+  let paymentError: string | null = null;
 
   if (section === "reservations") {
     const result = await getAuthenticatedReservations(session.access_token);
@@ -98,9 +104,18 @@ export default async function ManagerSectionPage({
   } else if (section === "activity-log") {
     const page = typeof requestedPage === "string" ? requestedPage : "1";
     const sort = typeof requestedSort === "string" ? requestedSort : "desc";
-    const result = await getAuthenticatedReservationRequestPage(session.access_token, page, sort);
-    reservationRequestPage = result.result;
-    reservationRequestPageError = result.error;
+    const [requestResult, paymentResult] = await Promise.all([
+      getAuthenticatedReservationRequestPage(session.access_token, page, sort),
+      getAuthenticatedPayments(session.access_token),
+    ]);
+    reservationRequestPage = requestResult.result;
+    reservationRequestPageError = requestResult.error;
+    payments = paymentResult.payments;
+    paymentError = paymentResult.error;
+  } else if (section === "payments") {
+    const result = await getAuthenticatedPayments(session.access_token);
+    payments = result.payments;
+    paymentError = result.error;
   }
 
   const nav = Object.entries(sections);
@@ -134,7 +149,7 @@ export default async function ManagerSectionPage({
               <h1>{current.label}</h1>
               <p>{current.description}</p>
             </div>
-            {section === "activity-log"
+            {section === "activity-log" || section === "payments"
               ? null
               : section === "channel-sync"
               ? <span className="coming-soon">{current.action}</span>
@@ -154,12 +169,16 @@ export default async function ManagerSectionPage({
                   <ActivityLogTabs
                     requests={reservationRequestPage?.requests ?? null}
                     error={reservationRequestPageError}
+                    payments={payments}
+                    paymentError={paymentError}
                     page={reservationRequestPage?.page ?? 1}
                     pageSize={reservationRequestPage?.page_size ?? 10}
                     sortDirection={reservationRequestPage?.sort ?? "desc"}
                     total={reservationRequestPage?.total ?? 0}
                   />
                 )
+              : section === "payments"
+                ? <PaymentsList payments={payments} error={paymentError} />
               : (
               <section className="section-placeholder">
                 <span className="dashboard-icon">⌂</span>
