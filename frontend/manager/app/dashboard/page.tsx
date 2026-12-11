@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { signOutAction } from "@/app/account-actions";
 import { ManagerAccountMenu } from "@/app/components/manager-account-menu";
 
+export const instant = false;
+
 const navItems = [
   ["Overview", "/dashboard"],
   ["Properties", "/properties"],
